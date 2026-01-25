@@ -1,0 +1,71 @@
+import {
+  ExceptionFilter,
+  Catch,
+  ArgumentsHost,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
+import { Response } from 'express';
+
+interface ErrorResponse {
+  code: number;
+  message?: string;
+  details?: unknown[];
+}
+
+@Catch()
+export class AllExceptionsFilter implements ExceptionFilter {
+  catch(exception: unknown, host: ArgumentsHost) {
+    const ctx = host.switchToHttp();
+    const response = ctx.getResponse<Response>();
+
+    let status = HttpStatus.INTERNAL_SERVER_ERROR;
+    let message: any = 'Internal server error';
+
+    if (exception instanceof HttpException) {
+      status = exception.getStatus();
+      const response = exception.getResponse();
+      if (
+        typeof response === 'object' &&
+        response !== null &&
+        'message' in response
+      ) {
+        message = (response as { message: unknown }).message;
+      } else {
+        message = exception.message;
+      }
+    } else if (exception instanceof Error) {
+      message = exception.message;
+    }
+
+    if (typeof message === 'string') {
+      if (message === 'Unauthorized') {
+        message = 'Não autorizado';
+      } else if (message === 'Bad Request') {
+        message = 'Requisição inválida';
+      } else if (message === 'Forbidden resource') {
+        message = 'Recurso proibido';
+      } else if (message === 'Internal server error') {
+        message = 'Erro interno do servidor';
+      }
+    }
+
+    const errorObj: ErrorResponse = {
+      code: status,
+    };
+
+    if (Array.isArray(message)) {
+      errorObj.message = 'Erros de validação';
+      errorObj.details = message;
+    } else {
+      errorObj.message = message as string;
+    }
+
+    const responseBody = {
+      error: errorObj,
+      timestamp: new Date().toISOString(),
+    };
+
+    response.status(status).json(responseBody);
+  }
+}

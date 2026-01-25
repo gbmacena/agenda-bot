@@ -1,0 +1,40 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String     @id @default(cuid())
+  name           String
+  email          String     @unique
+  password       String
+  whatsappNumber String?    @unique
+  createdAt      DateTime   @default(now())
+  schedules      Schedule[]
+}
+
+model Schedule {
+  id         String   @id @default(cuid())
+  date       DateTime
+  startTime  String
+  endTime    String
+  clientName String
+  service    String?
+  duration   Int?     
+  status     String   @default("AGENDADO")
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BotSession {
+  id          String   @id @default(cuid())
+  phoneNumber String   @unique
+  currentStep String
+  tempData    Json?
+  updatedAt   DateTime @updatedAt
+}

@@ -1,0 +1,76 @@
+import { useState, useCallback } from "react";
+import { ViewMode, CalendarDay } from "@/types";
+
+export function useCalendar() {
+  const [viewMode, setViewMode] = useState<ViewMode>("week");
+  const [currentDate, setCurrentDate] = useState(new Date());
+
+  const getWeekDays = useCallback(() => {
+    const start = new Date(currentDate);
+    const dayOfWeek = start.getDay();
+    const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    start.setDate(start.getDate() + daysToMonday);
+
+    return Array.from({ length: 7 }, (_, i) => {
+      const day = new Date(start.getTime());
+      day.setDate(day.getDate() + i);
+      return day;
+    });
+  }, [currentDate]);
+
+  const getMonthDays = useCallback((): CalendarDay[] => {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const days: CalendarDay[] = [];
+
+    const firstDayOfWeek = firstDay.getDay();
+    const daysToAdd = firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1;
+    for (let i = daysToAdd; i > 0; i--) {
+      const day = new Date(year, month, 1 - i);
+      days.push({ date: day, isCurrentMonth: false });
+    }
+
+    for (let i = 1; i <= lastDay.getDate(); i++) {
+      days.push({ date: new Date(year, month, i), isCurrentMonth: true });
+    }
+
+    const remainingDays = 35 - days.length;
+    for (let i = 1; i <= remainingDays; i++) {
+      days.push({ date: new Date(year, month + 1, i), isCurrentMonth: false });
+    }
+
+    return days;
+  }, [currentDate]);
+
+  const navigateDate = useCallback(
+    (direction: "prev" | "next") => {
+      const newDate = new Date(currentDate);
+      if (viewMode === "day") {
+        newDate.setDate(newDate.getDate() + (direction === "next" ? 1 : -1));
+      } else if (viewMode === "week") {
+        newDate.setDate(newDate.getDate() + (direction === "next" ? 7 : -7));
+      } else {
+        newDate.setMonth(newDate.getMonth() + (direction === "next" ? 1 : -1));
+      }
+      setCurrentDate(newDate);
+    },
+    [currentDate, viewMode],
+  );
+
+  const goToToday = useCallback(() => {
+    setCurrentDate(new Date());
+  }, []);
+
+  return {
+    viewMode,
+    setViewMode,
+    currentDate,
+    setCurrentDate,
+    getWeekDays,
+    getMonthDays,
+    navigateDate,
+    goToToday,
+  };
+}
