@@ -141,7 +141,6 @@ describe('BotService', () => {
       const expectedResponse =
         'Olá! 👋 Sou o assistente de agendamento automático.';
 
-      // Mock user lookup and session
       jest.spyOn(service as any, 'isValidPhoneNumber').mockReturnValue(true);
       jest
         .spyOn(service as any, 'findUserByPhoneNumber')

@@ -358,8 +358,6 @@ export default function Home() {
             </p>
           </div>
 
-          {/* Testimonials removidos */}
-
           {/* CTA After Testimonials */}
           <div className="text-center">
             <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 md:p-12 shadow-2xl">

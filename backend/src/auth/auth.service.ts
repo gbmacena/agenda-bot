@@ -24,7 +24,6 @@ export class AuthService {
       throw new BadRequestException('Email já cadastrado');
     }
 
-    // Verificar se o WhatsApp já está cadastrado
     const existingWhatsapp = await this.prisma.user.findUnique({
       where: { whatsappNumber: dto.whatsappNumber },
     });
