@@ -344,267 +344,31 @@ export default function Home() {
             <div className="inline-flex items-center gap-2 bg-green-100 dark:bg-green-900/30 px-4 py-2 rounded-full mb-6">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
               <span className="text-sm font-medium text-green-700 dark:text-green-300">
-                O que nossos clientes dizem
+                Transforme seu negócio
               </span>
             </div>
             <h2 className="text-4xl md:text-5xl font-bold mb-6 bg-gradient-to-r from-gray-900 via-green-800 to-gray-900 dark:from-white dark:via-green-200 dark:to-white bg-clip-text text-transparent">
-              Histórias de sucesso que
+              Pronto para revolucionar
               <br />
-              <span className="text-green-600">inspiram transformação</span>
+              <span className="text-green-600">seus agendamentos?</span>
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto leading-relaxed">
-              Veja como o AgendaBot revolucionou o dia a dia de profissionais
-              como você, eliminando dores de cabeça e multiplicando resultados.
+              Automatize sua agenda via WhatsApp e tenha mais tempo para focar
+              no que realmente importa.
             </p>
           </div>
 
-          {/* Testimonials Grid */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
-            {/* Testimonial 1 - Clínicas */}
-            <Card className="group border-0 shadow-lg hover:shadow-2xl transition-all duration-500 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm hover:-translate-y-2 hover:scale-105 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-blue-500 to-blue-600 rounded-bl-3xl"></div>
-              <div className="absolute top-4 right-4 text-white text-2xl">
-                🏥
-              </div>
-              <CardHeader className="text-center pb-4">
-                <div className="mx-auto w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                  <span className="text-2xl font-bold text-white">D</span>
-                </div>
-                <div className="flex items-center justify-center mb-2">
-                  {[...Array(5)].map((_, i) => (
-                    <span key={i} className="text-yellow-400 text-lg">
-                      ⭐
-                    </span>
-                  ))}
-                </div>
-                <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                  Dr. Roberto Silva
-                </CardTitle>
-                <p className="text-sm text-gray-600 dark:text-gray-400 font-medium">
-                  Dentista • Clínica Sorriso Perfeito
-                </p>
-              </CardHeader>
-              <CardContent className="text-center">
-                <blockquote className="text-gray-700 dark:text-gray-300 italic leading-relaxed mb-4">
-                  &ldquo;Antes perdia horas por dia gerenciando consultas
-                  manualmente no papel ou planilhas. Agora o AgendaBot me
-                  permite agendar tudo instantaneamente via WhatsApp! Melhorei
-                  minha produtividade em 200% e meus pacientes adoram a
-                  praticidade dos lembretes automáticos.&rdquo;
-                </blockquote>
-                <div className="flex items-center justify-center gap-4 text-sm text-green-600 font-semibold">
-                  <span>📈 +200% produtividade</span>
-                  <span>⚡ Agendamento instantâneo</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Testimonial 2 - Salões */}
-            <Card className="group border-0 shadow-lg hover:shadow-2xl transition-all duration-500 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm hover:-translate-y-2 hover:scale-105 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-pink-500 to-pink-600 rounded-bl-3xl"></div>
-              <div className="absolute top-4 right-4 text-white text-2xl">
-                💇‍♀️
-              </div>
-              <CardHeader className="text-center pb-4">
-                <div className="mx-auto w-16 h-16 bg-gradient-to-br from-pink-500 to-pink-600 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                  <span className="text-2xl font-bold text-white">M</span>
-                </div>
-                <div className="flex items-center justify-center mb-2">
-                  {[...Array(5)].map((_, i) => (
-                    <span key={i} className="text-yellow-400 text-lg">
-                      ⭐
-                    </span>
-                  ))}
-                </div>
-                <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                  Mariana Costa
-                </CardTitle>
-                <p className="text-sm text-gray-600 dark:text-gray-400 font-medium">
-                  Cabeleireira • Studio Beleza Total
-                </p>
-              </CardHeader>
-              <CardContent className="text-center">
-                <blockquote className="text-gray-700 dark:text-gray-300 italic leading-relaxed mb-4">
-                  &ldquo;Chega de cadernos rabiscados e agendamentos duplicados!
-                  Agora eu marco todos os cortes e tratamentos instantaneamente
-                  via WhatsApp. Meus clientes adoram os lembretes automáticos, e
-                  eu posso focar no que realmente importa: fazer belos
-                  cortes!&rdquo;
-                </blockquote>
-                <div className="flex items-center justify-center gap-4 text-sm text-pink-600 font-semibold">
-                  <span>📅 Agenda organizada</span>
-                  <span>✂️ Mais foco no trabalho</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Testimonial 3 - Academias */}
-            <Card className="group border-0 shadow-lg hover:shadow-2xl transition-all duration-500 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm hover:-translate-y-2 hover:scale-105 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-green-500 to-green-600 rounded-bl-3xl"></div>
-              <div className="absolute top-4 right-4 text-white text-2xl">
-                🏋️‍♂️
-              </div>
-              <CardHeader className="text-center pb-4">
-                <div className="mx-auto w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                  <span className="text-2xl font-bold text-white">F</span>
-                </div>
-                <div className="flex items-center justify-center mb-2">
-                  {[...Array(5)].map((_, i) => (
-                    <span key={i} className="text-yellow-400 text-lg">
-                      ⭐
-                    </span>
-                  ))}
-                </div>
-                <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                  Fernando Oliveira
-                </CardTitle>
-                <p className="text-sm text-gray-600 dark:text-gray-400 font-medium">
-                  Personal Trainer • FitLife Academy
-                </p>
-              </CardHeader>
-              <CardContent className="text-center">
-                <blockquote className="text-gray-700 dark:text-gray-300 italic leading-relaxed mb-4">
-                  &ldquo;Antes levava minutos para marcar cada treino
-                  individualmente. Agora eu marco treinos para meus alunos
-                  instantaneamente via WhatsApp! Eliminei faltas por
-                  esquecimento com lembretes automáticos e aumentei minha
-                  receita mensal em 40%. O sistema é simplesmente
-                  incrível!&rdquo;
-                </blockquote>
-                <div className="flex items-center justify-center gap-4 text-sm text-green-600 font-semibold">
-                  <span>💰 +40% receita</span>
-                  <span>⚡ Agendamento em segundos</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Testimonial 4 - Consultórios */}
-            <Card className="group border-0 shadow-lg hover:shadow-2xl transition-all duration-500 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm hover:-translate-y-2 hover:scale-105 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-purple-500 to-purple-600 rounded-bl-3xl"></div>
-              <div className="absolute top-4 right-4 text-white text-2xl">
-                🩺
-              </div>
-              <CardHeader className="text-center pb-4">
-                <div className="mx-auto w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                  <span className="text-2xl font-bold text-white">A</span>
-                </div>
-                <div className="flex items-center justify-center mb-2">
-                  {[...Array(5)].map((_, i) => (
-                    <span key={i} className="text-yellow-400 text-lg">
-                      ⭐
-                    </span>
-                  ))}
-                </div>
-                <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                  Dra. Ana Paula
-                </CardTitle>
-                <p className="text-sm text-gray-600 dark:text-gray-400 font-medium">
-                  Médica • Consultório Vida Saudável
-                </p>
-              </CardHeader>
-              <CardContent className="text-center">
-                <blockquote className="text-gray-700 dark:text-gray-300 italic leading-relaxed mb-4">
-                  &ldquo;Antes tinha que gerenciar minha agenda manualmente o
-                  dia todo. Agora eu agendo consultas muito mais rápido via
-                  WhatsApp, 24h por dia! Ganhei tempo para cuidar melhor de cada
-                  paciente e minha satisfação profissional aumentou
-                  muito.&rdquo;
-                </blockquote>
-                <div className="flex items-center justify-center gap-4 text-sm text-purple-600 font-semibold">
-                  <span>⏰ +6h/dia livre</span>
-                  <span>❤️ Melhor atendimento</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Testimonial 5 - Escritórios */}
-            <Card className="group border-0 shadow-lg hover:shadow-2xl transition-all duration-500 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm hover:-translate-y-2 hover:scale-105 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-bl-3xl"></div>
-              <div className="absolute top-4 right-4 text-white text-2xl">
-                💼
-              </div>
-              <CardHeader className="text-center pb-4">
-                <div className="mx-auto w-16 h-16 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                  <span className="text-2xl font-bold text-white">C</span>
-                </div>
-                <div className="flex items-center justify-center mb-2">
-                  {[...Array(5)].map((_, i) => (
-                    <span key={i} className="text-yellow-400 text-lg">
-                      ⭐
-                    </span>
-                  ))}
-                </div>
-                <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                  Carlos Mendes
-                </CardTitle>
-                <p className="text-sm text-gray-600 dark:text-gray-400 font-medium">
-                  Advogado • Escritório Mendes & Associados
-                </p>
-              </CardHeader>
-              <CardContent className="text-center">
-                <blockquote className="text-gray-700 dark:text-gray-300 italic leading-relaxed mb-4">
-                  &ldquo;Antes tinha conflitos constantes na minha agenda por
-                  marcações manuais. Agora eu agendo reuniões instantaneamente
-                  via WhatsApp! Eliminei conflitos de agenda completamente e
-                  melhorei minha pontualidade. O sistema se paga sozinho com o
-                  tempo economizado!&rdquo;
-                </blockquote>
-                <div className="flex items-center justify-center gap-4 text-sm text-indigo-600 font-semibold">
-                  <span>📊 Zero conflitos de agenda</span>
-                  <span>⚡ Agendamento instantâneo</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Testimonial 6 - Restaurantes */}
-            <Card className="group border-0 shadow-lg hover:shadow-2xl transition-all duration-500 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm hover:-translate-y-2 hover:scale-105 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-orange-500 to-orange-600 rounded-bl-3xl"></div>
-              <div className="absolute top-4 right-4 text-white text-2xl">
-                🍽️
-              </div>
-              <CardHeader className="text-center pb-4">
-                <div className="mx-auto w-16 h-16 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                  <span className="text-2xl font-bold text-white">L</span>
-                </div>
-                <div className="flex items-center justify-center mb-2">
-                  {[...Array(5)].map((_, i) => (
-                    <span key={i} className="text-yellow-400 text-lg">
-                      ⭐
-                    </span>
-                  ))}
-                </div>
-                <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                  Laura Santos
-                </CardTitle>
-                <p className="text-sm text-gray-600 dark:text-gray-400 font-medium">
-                  Restaurante • La Bella Italia
-                </p>
-              </CardHeader>
-              <CardContent className="text-center">
-                <blockquote className="text-gray-700 dark:text-gray-300 italic leading-relaxed mb-4">
-                  &ldquo;Antes levava tempo para confirmar cada reserva
-                  manualmente. Agora eu faço reservas muito mais rápido via
-                  WhatsApp! Meus clientes adoram a confirmação instantânea e
-                  lembretes automáticos. Nunca mais perdemos reservas por
-                  esquecimento de confirmação.&rdquo;
-                </blockquote>
-                <div className="flex items-center justify-center gap-4 text-sm text-orange-600 font-semibold">
-                  <span>⚡ Reservas instantâneas</span>
-                  <span>✅ Zero no-shows</span>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          {/* Testimonials removidos */}
 
           {/* CTA After Testimonials */}
           <div className="text-center">
             <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 md:p-12 shadow-2xl">
               <h3 className="text-2xl md:text-3xl font-bold text-white mb-4">
-                Pronto para ter resultados como esses?
+                Pronto para ter resultados?
               </h3>
               <p className="text-white/90 text-lg mb-8 max-w-2xl mx-auto">
-                Junte-se a centenas de profissionais que já transformaram seus
-                negócios com o AgendaBot. Comece gratuitamente hoje mesmo!
+                Transforme seus agendamentos com o AgendaBot. Comece
+                gratuitamente hoje mesmo!
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Link href="/auth/register">
