@@ -1,0 +1,519 @@
+.painel {
+  min-height: 100dvh;
+  background: var(--rosa);
+}
+
+.painel-espera {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+}
+
+.painel-topo {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1rem 2rem;
+}
+
+.painel-dono {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.painel-sair {
+  min-height: 44px;
+  padding: 0 0.5rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.painel-corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-rows: auto 1fr;
+  column-gap: 2rem;
+  padding: 0 2rem 3rem;
+}
+
+.painel-lado {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+/* Navegação */
+.navegador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding-bottom: 1.25rem;
+}
+
+.navegador-titulo {
+  margin-right: auto;
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.navegador-titulo::first-letter {
+  text-transform: uppercase;
+}
+
+.modos,
+.passos {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.modos button,
+.passos button {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0 1rem;
+  border-radius: 22px;
+  font-weight: 800;
+}
+
+.passos button:not(:nth-child(2)) {
+  padding: 0;
+}
+
+.modos button:hover,
+.passos button:hover {
+  background: var(--rosa-claro);
+}
+
+.modos button[aria-pressed="true"] {
+  background: var(--tinta);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+/* Grade */
+.grade {
+  --alto: 72px;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--papel);
+  padding: 0 0.75rem 1rem 0;
+}
+
+.dias {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.dias button {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 1rem 0.5rem 0.9rem;
+  color: var(--tinta-suave);
+}
+
+.dias b {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--tinta);
+}
+
+.dias i {
+  display: none;
+}
+
+.dias [data-hoje="true"],
+.dias [data-hoje="true"] b {
+  color: var(--enviado);
+}
+
+.horas {
+  grid-column: 1;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: right;
+  color: var(--tinta-suave);
+}
+
+.horas li {
+  height: var(--alto);
+  padding-right: 0.75rem;
+  line-height: 1;
+}
+
+.horas li:not(:first-child) {
+  transform: translateY(-0.45em);
+}
+
+.colunas {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: repeating-linear-gradient(
+    var(--linha) 0 2px,
+    transparent 2px var(--alto)
+  );
+  height: calc(var(--alto) * var(--horas));
+}
+
+[data-dias="1"] .colunas {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.grade[data-dias="1"] {
+  --alto: 92px;
+  padding-top: 1.25rem;
+}
+
+.coluna {
+  position: relative;
+}
+
+.balao {
+  position: absolute;
+  top: calc(var(--de) * var(--alto) + 3px);
+  right: 5px;
+  left: 9px;
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--dura) * var(--alto) - 4px);
+  padding: 0.45rem 0.6rem;
+  border-radius: 16px 16px 16px 0;
+  background: var(--rosa);
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+/* O rabinho do balão, encostado na linha em que o atendimento termina */
+.balao::before {
+  position: absolute;
+  bottom: 0;
+  left: -8px;
+  width: 9px;
+  height: 12px;
+  background: inherit;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  content: "";
+}
+
+.coluna[data-hoje="true"] .balao {
+  background: var(--enviado);
+  color: #fff;
+}
+
+.balao time {
+  font-weight: 800;
+}
+
+.balao strong,
+.balao-servico {
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.balao strong {
+  font-weight: 800;
+}
+
+.balao[data-tamanho="cheio"] :is(strong, .balao-servico) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  hyphens: auto;
+  white-space: normal;
+}
+
+.balao-dura {
+  display: none;
+}
+
+.balao[data-tamanho="curto"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  padding-block: 0;
+  border-radius: 12px 12px 12px 0;
+}
+
+.balao:is([data-tamanho="curto"], [data-tamanho="medio"]) .balao-servico {
+  display: none;
+}
+
+.balao[data-tamanho="curto"] strong {
+  flex-shrink: 1;
+}
+
+[data-dias="1"] .balao {
+  max-width: 620px;
+  font-size: 1.05rem;
+}
+
+[data-dias="1"] .balao strong {
+  font-size: 1.25rem;
+}
+
+.grade-aviso {
+  position: absolute;
+  top: calc(var(--alto) * 2 + 10px);
+  left: 1.5rem;
+  max-width: 26rem;
+  padding: 1.1rem 1.35rem;
+  border-radius: 24px 24px 24px 0;
+  background: var(--rosa-claro);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+/* Lado */
+.resumo {
+  display: grid;
+  padding: 0.35rem 0 1.5rem;
+}
+
+.resumo strong {
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.proximos h2 {
+  padding-bottom: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 900;
+}
+
+.proximos ul {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.proximos li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 20px 20px 20px 0;
+  background: var(--papel);
+}
+
+.proximos time {
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.proximos strong,
+.proximos span {
+  display: block;
+  line-height: 1.3;
+}
+
+.proximos span {
+  color: var(--tinta-suave);
+}
+
+/* Mês */
+.mes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
+}
+
+.mes-semana {
+  padding: 0 0.75rem;
+  font-weight: 700;
+}
+
+.mes-dia {
+  position: relative;
+  min-height: 118px;
+  padding: 0.6rem 0.75rem;
+  border-radius: 20px 20px 20px 0;
+  background: var(--papel);
+  font-size: 0.875rem;
+}
+
+.mes-dia b {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.mes-dia[data-fora="true"] {
+  background: var(--rosa-claro);
+  color: var(--tinta-suave);
+}
+
+.mes-dia[data-hoje="true"] {
+  background: var(--enviado);
+  color: #fff;
+}
+
+.mes-dia li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mes-dia time {
+  font-weight: 800;
+}
+
+.mes-conta {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .painel-corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .painel-lado {
+    grid-column: 1;
+    grid-row: auto;
+    padding-top: 2rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .painel-topo {
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .painel-topo .logo {
+    font-size: 1.25rem;
+  }
+
+  .painel-corpo {
+    padding: 0.5rem 0 2rem;
+  }
+
+  .navegador,
+  .painel-lado,
+  .mes {
+    padding-inline: 1rem;
+  }
+
+  .navegador-titulo {
+    width: 100%;
+    font-size: 2rem;
+  }
+
+  .modos {
+    gap: 0;
+    margin: 0 auto 0 -0.7rem;
+  }
+
+  .passos {
+    gap: 0;
+  }
+
+  .navegador {
+    column-gap: 0;
+  }
+
+  .modos button,
+  .passos button {
+    padding: 0 0.7rem;
+  }
+
+  .grade {
+    --alto: 78px;
+    grid-template-columns: 60px minmax(0, 1fr);
+    border-radius: 28px 28px 0 0;
+  }
+
+  .dias {
+    grid-column: 1 / 3;
+    padding: 0.75rem 0 1rem 0.75rem;
+  }
+
+  .dias button {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 0.4rem 0;
+    border-radius: 18px;
+    font-size: 0.875rem;
+  }
+
+  .dias i {
+    display: block;
+    width: 7px;
+    height: 7px;
+    margin-top: 0.2rem;
+    border-radius: 50%;
+  }
+
+  .dias i[data-cheio="true"] {
+    background: currentColor;
+  }
+
+  .dias button[aria-pressed="true"] {
+    border-bottom-left-radius: 0;
+    background: var(--tinta);
+    color: #fff;
+  }
+
+  .dias button[aria-pressed="true"] b {
+    color: #fff;
+  }
+
+  .colunas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-dias="7"] .coluna[data-escolhido="false"] {
+    display: none;
+  }
+
+  .balao {
+    font-size: 1rem;
+  }
+
+  .mes {
+    gap: 4px;
+  }
+
+  .mes-semana {
+    padding: 0;
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  .mes-dia {
+    display: grid;
+    min-height: 62px;
+    justify-items: center;
+    padding: 0.4rem 0;
+    border-radius: 14px 14px 14px 0;
+  }
+
+  .mes-dia ul {
+    display: none;
+  }
+
+  .mes-conta {
+    display: grid;
+    min-width: 24px;
+    height: 24px;
+    place-items: center;
+    border-radius: 12px 12px 12px 0;
+    background: var(--rosa);
+    color: var(--tinta);
+    font-weight: 800;
+  }
+}

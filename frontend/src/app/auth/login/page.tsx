@@ -24,7 +24,8 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Calendar, Loader2 } from "lucide-react";
+import { Logo } from "@/components/logo";
+import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { apiClient } from "@/lib/api";
 import { toast } from "sonner";
@@ -78,12 +79,11 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <Calendar className="w-8 h-8 text-blue-600" />
-            <CardTitle className="text-2xl">AgendaBot</CardTitle>
+            <CardTitle><Logo /></CardTitle>
           </div>
           <CardDescription>
             Entre na sua conta para acessar o painel
@@ -132,11 +132,11 @@ export default function LoginPage() {
           </Form>
 
           <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-muted-foreground">
               Não tem uma conta?{" "}
               <Link
                 href="/auth/register"
-                className="text-blue-600 hover:underline"
+                className="font-semibold underline underline-offset-4"
               >
                 Cadastre-se
               </Link>
