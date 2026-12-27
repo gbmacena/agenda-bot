@@ -6,6 +6,7 @@ import {
   ApiBearerAuth,
   ApiBody,
 } from '@nestjs/swagger';
+import { UpdateWhatsappDto } from './dto/update-whatsapp.dto';
 import { UserService } from './user.service';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 
@@ -66,14 +67,7 @@ export class UserController {
 
   @Put('whatsapp')
   @ApiOperation({ summary: 'Update user WhatsApp number' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        whatsappNumber: { type: 'string', example: '11987654321' },
-      },
-    },
-  })
+  @ApiBody({ type: UpdateWhatsappDto })
   @ApiResponse({
     status: 200,
     description: 'WhatsApp updated',
@@ -116,7 +110,7 @@ export class UserController {
   })
   async updateWhatsapp(
     @Request() req: Request & { user: { id: string } },
-    @Body() body: { whatsappNumber: string },
+    @Body() body: UpdateWhatsappDto,
   ) {
     return this.userService.updateWhatsappNumber(
       req.user.id,
