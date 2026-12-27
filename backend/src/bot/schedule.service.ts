@@ -68,9 +68,7 @@ export class ScheduleService implements IScheduleService {
             gte: meiaNoiteUTC(agoraNoBrasil().dia),
           },
         },
-        orderBy: {
-          date: 'asc',
-        },
+        orderBy: [{ date: 'asc' }, { startTime: 'asc' }],
         take: 10,
       });
 
