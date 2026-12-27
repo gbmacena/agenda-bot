@@ -89,6 +89,10 @@
   letter-spacing: -0.045em;
 }
 
+.acesso-titulo p {
+  text-wrap: balance;
+}
+
 .acesso-recado {
   grid-row: 3;
   grid-column: 1;
@@ -185,6 +189,14 @@
 
 .ficha-acesso [data-slot="form-description"] {
   font-size: 1rem;
+  text-wrap: balance;
+}
+
+/* Com erro no campo, a frase do erro toma o lugar da dica */
+.ficha-acesso
+  [data-slot="form-item"]:has([data-slot="form-message"])
+  [data-slot="form-description"] {
+  display: none;
 }
 
 .ficha-acesso [data-slot="form-message"],
@@ -227,12 +239,12 @@
     font-size: 1.3rem;
   }
 
-  /* No celular fica só a última fala, para o formulário aparecer logo */
+  /* No celular fica só uma fala, para o formulário aparecer logo */
   .acesso-conversa {
     padding: 0.5rem 1rem 0.75rem;
   }
 
-  .acesso-conversa li:not(:last-child),
+  .acesso-conversa li:not([data-resumo="true"]),
   .acesso-recado {
     display: none;
   }

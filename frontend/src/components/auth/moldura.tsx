@@ -1,9 +1,16 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 
+export interface Fala {
+  de: "bot" | "voce";
+  fala: string;
+  /** A única que aparece no celular. */
+  resumo?: boolean;
+}
+
 interface MolduraProps {
   /** Trecho real da conversa com o bot: quem fala e o que diz. */
-  conversa: { de: "bot" | "voce"; fala: string }[];
+  conversa: Fala[];
   titulo: string;
   apoio: string;
   recado: React.ReactNode;
@@ -26,8 +33,8 @@ export function Moldura({
         </Link>
       </header>
       <ul className="acesso-conversa" aria-label="Trecho de conversa com o bot">
-        {conversa.map(({ de, fala }) => (
-          <li key={fala} data-de={de}>
+        {conversa.map(({ de, fala, resumo }) => (
+          <li key={fala} data-de={de} data-resumo={resumo}>
             {fala}
           </li>
         ))}

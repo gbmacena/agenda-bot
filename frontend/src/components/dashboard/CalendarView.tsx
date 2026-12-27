@@ -61,6 +61,7 @@ function Balao({ s, faixa, faixas, primeira, onOpen }: BalaoProps) {
       className="balao"
       data-tamanho={tamanho}
       data-cancelado={cancelado(s)}
+      data-dividido={faixas > 1}
       style={
         {
           "--de": (inicio - primeira * 60) / 60,

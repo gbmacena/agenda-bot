@@ -42,8 +42,8 @@
 .folha {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 1.25rem;
   padding: 0.5rem 2rem 3rem 1rem;
   border-radius: 32px 32px 0 0;
   background: var(--papel);
@@ -232,7 +232,7 @@
   flex-flow: column wrap;
   align-content: flex-start;
   column-gap: 2rem;
-  padding: 5px 0.6rem;
+  padding: 5px 0.5rem;
   overflow: hidden;
   border-radius: 16px 16px 16px 0;
   background: var(--fundo);
@@ -705,6 +705,10 @@
 
   .balao button {
     font-size: 1rem;
+  }
+
+  [data-dias="1"] .balao[data-dividido="true"] .balao-dura {
+    display: none;
   }
 
   .so-celular {

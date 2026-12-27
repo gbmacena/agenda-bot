@@ -15,7 +15,7 @@ export default function NotFound() {
       </header>
       <div className="perdida-folha">
         <ol aria-hidden>
-          {["4:02", "4:03", "4:04", "4:05", "4:06"].map((h) => (
+          {["4:03", "4:04", "4:05", "4:06", "4:07"].map((h) => (
             <li key={h}>{h}</li>
           ))}
         </ol>

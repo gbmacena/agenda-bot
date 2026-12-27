@@ -14,7 +14,7 @@ export default function LoginPage() {
       conversa={[
         { de: "bot", fala: "Digite 1 para confirmar ou 2 para cancelar:" },
         { de: "voce", fala: "1" },
-        { de: "bot", fala: "Agendamento criado com sucesso!" },
+        { de: "bot", fala: "Agendamento criado com sucesso!", resumo: true },
       ]}
       titulo="Entrar"
       apoio="Seus horários estão no painel."

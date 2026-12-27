@@ -20,13 +20,6 @@
   line-height: 1.5;
 }
 
-.acoes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.5rem;
-}
-
 /* Abertura: a conversa é o fundo, a agenda é o papel */
 .abertura {
   --hora: 190px;

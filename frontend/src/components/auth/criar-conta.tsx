@@ -21,7 +21,7 @@ import { PhoneInput, formatPhoneNumber } from "@/components/ui/phone-input";
 import { apiClient } from "@/lib/api";
 import { lerErro } from "@/lib/erros";
 import { Enviar } from "./enviar";
-import { Moldura } from "./moldura";
+import { Moldura, type Fala } from "./moldura";
 
 const registerSchema = z
   .object({
@@ -58,11 +58,14 @@ const CAMPO_DO_AVISO: Record<string, [keyof RegisterForm, string]> = {
   ],
 };
 
-const CONVERSA = [
-  { de: "voce", fala: "Oi" },
-  { de: "bot", fala: "Escolha uma opção: 1 Agendar horário, 2 Ver meus agendamentos, 3 Cancelar agendamento" },
+const CONVERSA: Fala[] = [
+  { de: "voce", fala: "Oi", resumo: true },
+  {
+    de: "bot",
+    fala: "Escolha uma opção: 1 Agendar horário, 2 Ver meus agendamentos, 3 Cancelar agendamento",
+  },
   { de: "voce", fala: "1" },
-] as const;
+];
 
 export function CriarConta() {
   const [enviando, setEnviando] = useState(false);
@@ -116,7 +119,7 @@ export function CriarConta() {
 
   return (
     <Moldura
-      conversa={[...CONVERSA]}
+      conversa={CONVERSA}
       titulo="Criar conta"
       apoio="Depois, é só mandar um oi para o bot."
       recado={
