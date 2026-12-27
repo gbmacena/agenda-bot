@@ -33,33 +33,27 @@
 }
 
 :root {
-  /* Rosa é a conversa, branco é a agenda, verde é o que foi enviado. */
-  --rosa: #ffc2cf;
-  --rosa-claro: #ffe3e9;
-  --tinta: #4a0a22;
-  --tinta-suave: #84405a;
-  --enviado: #0b6b47;
-  --papel: #ffffff;
-  --linha: #f3ccd5;
+  /* As cores da marca vêm de lib/paleta.ts, pelo <html>. Aqui só se liga cada uma ao shadcn. */
+  --foco: var(--sobre-conversa);
 
   --radius: 1.1rem;
-  --background: var(--rosa);
-  --foreground: var(--tinta);
+  --background: var(--conversa);
+  --foreground: var(--sobre-conversa);
   --card: var(--papel);
   --card-foreground: var(--tinta);
   --popover: var(--papel);
   --popover-foreground: var(--tinta);
   --primary: var(--enviado);
-  --primary-foreground: #ffffff;
-  --secondary: var(--rosa-claro);
+  --primary-foreground: var(--sobre-enviado);
+  --secondary: var(--recebido-claro);
   --secondary-foreground: var(--tinta);
-  --muted: var(--rosa-claro);
+  --muted: var(--recebido-claro);
   --muted-foreground: var(--tinta-suave);
-  --accent: var(--rosa-claro);
+  --accent: var(--recebido-claro);
   --accent-foreground: var(--tinta);
-  --destructive: #b3152b;
-  --border: #d9a1af;
-  --input: #b06a80;
+  --destructive: var(--erro);
+  --border: var(--linha);
+  --input: var(--campo);
   --ring: var(--tinta);
 }
 
@@ -77,7 +71,7 @@ body {
 }
 
 :where(a, button, input, [tabindex]):focus-visible {
-  outline: 3px solid var(--tinta);
+  outline: 3px solid var(--foco);
   outline-offset: 3px;
 }
 
@@ -85,13 +79,20 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 44px;
   font-size: 1.5rem;
   font-weight: 900;
   letter-spacing: -0.03em;
-  color: var(--tinta);
 }
 
 .logo svg {
   width: 1.55em;
   height: 1.55em;
+}
+
+/* Superfícies de papel: o texto e o foco voltam para a tinta */
+:is(.tarde, .conversa dt, .choque-aviso, .menu, .comecar, .grade, .proximos li, .mes-dia),
+[data-slot="card"] {
+  --foco: var(--tinta);
+  color: var(--tinta);
 }

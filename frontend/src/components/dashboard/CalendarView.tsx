@@ -25,7 +25,8 @@ interface CalendarViewProps {
 /** O atendimento é um balão de conversa com a altura da sua duração. */
 function Balao({ s, primeira }: { s: Schedule; primeira: number }) {
   const { inicio, duracao, fim } = intervalo(s);
-  const tamanho = duracao < 45 ? "curto" : duracao < 60 ? "medio" : duracao < 90 ? "longo" : "cheio";
+  const tamanho =
+    duracao < 30 ? "minimo" : duracao < 45 ? "curto" : duracao < 60 ? "medio" : duracao < 90 ? "longo" : "cheio";
   return (
     <li
       className="balao"

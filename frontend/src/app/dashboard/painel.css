@@ -1,6 +1,6 @@
 .painel {
   min-height: 100dvh;
-  background: var(--rosa);
+  background: var(--conversa);
 }
 
 .painel-espera {
@@ -88,18 +88,18 @@
 
 .modos button:hover,
 .passos button:hover {
-  background: var(--rosa-claro);
+  background: var(--conversa-realce);
 }
 
 .modos button[aria-pressed="true"] {
-  background: var(--tinta);
-  color: #fff;
+  background: var(--marcado);
+  color: var(--sobre-marcado);
   border-bottom-right-radius: 4px;
 }
 
 /* Grade */
 .grade {
-  --alto: 72px;
+  --alto: 84px;
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
   overflow: hidden;
@@ -134,7 +134,7 @@
 
 .dias [data-hoje="true"],
 .dias [data-hoje="true"] b {
-  color: var(--enviado);
+  color: var(--hoje);
 }
 
 .horas {
@@ -189,7 +189,7 @@
   height: calc(var(--dura) * var(--alto) - 4px);
   padding: 0.45rem 0.6rem;
   border-radius: 16px 16px 16px 0;
-  background: var(--rosa);
+  background: var(--recebido);
   font-size: 0.875rem;
   line-height: 1.2;
 }
@@ -208,7 +208,7 @@
 
 .coluna[data-hoje="true"] .balao {
   background: var(--enviado);
-  color: #fff;
+  color: var(--sobre-enviado);
 }
 
 .balao time {
@@ -239,20 +239,20 @@
   display: none;
 }
 
-.balao[data-tamanho="curto"] {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.4rem;
+/* Meia hora: hora e nome em duas linhas justas. Menos que isso, só o nome. */
+.balao:is([data-tamanho="curto"], [data-tamanho="minimo"]) {
+  justify-content: center;
   padding-block: 0;
   border-radius: 12px 12px 12px 0;
+  line-height: 1.12;
 }
 
-.balao:is([data-tamanho="curto"], [data-tamanho="medio"]) .balao-servico {
+.balao[data-tamanho="minimo"] time {
   display: none;
 }
 
-.balao[data-tamanho="curto"] strong {
-  flex-shrink: 1;
+.balao:not([data-tamanho="longo"], [data-tamanho="cheio"]) .balao-servico {
+  display: none;
 }
 
 [data-dias="1"] .balao {
@@ -271,7 +271,7 @@
   max-width: 26rem;
   padding: 1.1rem 1.35rem;
   border-radius: 24px 24px 24px 0;
-  background: var(--rosa-claro);
+  background: var(--recebido-claro);
   font-size: 1.125rem;
   font-weight: 700;
 }
@@ -352,13 +352,13 @@
 }
 
 .mes-dia[data-fora="true"] {
-  background: var(--rosa-claro);
+  background: var(--recebido-claro);
   color: var(--tinta-suave);
 }
 
 .mes-dia[data-hoje="true"] {
   background: var(--enviado);
-  color: #fff;
+  color: var(--sobre-enviado);
 }
 
 .mes-dia li {
@@ -431,7 +431,7 @@
   }
 
   .grade {
-    --alto: 78px;
+    --alto: 84px;
     grid-template-columns: 60px minmax(0, 1fr);
     border-radius: 28px 28px 0 0;
   }
@@ -464,12 +464,12 @@
 
   .dias button[aria-pressed="true"] {
     border-bottom-left-radius: 0;
-    background: var(--tinta);
-    color: #fff;
+    background: var(--marcado);
+    color: var(--sobre-marcado);
   }
 
   .dias button[aria-pressed="true"] b {
-    color: #fff;
+    color: var(--sobre-marcado);
   }
 
   .colunas {
@@ -512,7 +512,7 @@
     height: 24px;
     place-items: center;
     border-radius: 12px 12px 12px 0;
-    background: var(--rosa);
+    background: var(--recebido);
     color: var(--tinta);
     font-weight: 800;
   }

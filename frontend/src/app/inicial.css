@@ -34,13 +34,13 @@
   padding: 0 1.75rem;
   border-radius: 28px 28px 4px 28px;
   background: var(--enviado);
-  color: #fff;
+  color: var(--sobre-enviado);
   font-size: 1.1875rem;
   font-weight: 800;
 }
 
 .botao:hover {
-  background: #07553a;
+  background: var(--enviado-forte);
 }
 
 .ligacao {
@@ -53,7 +53,7 @@
   text-underline-offset: 5px;
 }
 
-/* Abertura: rosa é a conversa, branco é a agenda */
+/* Abertura: a conversa é o fundo, a agenda é o papel */
 .abertura {
   --hora: 190px;
   --cabeca: 84px;
@@ -115,7 +115,7 @@
   justify-self: end;
   border-radius: 20px 20px 4px 20px;
   background: var(--enviado);
-  color: #fff;
+  color: var(--sobre-enviado);
   font-size: 1.1875rem;
   font-weight: 800;
 }
@@ -150,7 +150,7 @@
   height: calc(var(--dura) * var(--hora) - 6px);
   padding: 0.9rem 1.2rem;
   border-radius: 26px 26px 26px 0;
-  background: var(--rosa-claro);
+  background: var(--recebido-claro);
 }
 
 .tarde-balao b {
@@ -166,7 +166,7 @@
   padding: 1rem 1.75rem 1.1rem;
   border-radius: 38px 38px 38px 0;
   background: var(--enviado);
-  color: #fff;
+  color: var(--sobre-enviado);
   font-size: 1.1875rem;
   line-height: 1.25;
   transform-origin: 0 100%;
@@ -215,8 +215,8 @@
   align-items: center;
   gap: 4rem;
   padding: 6.5rem var(--margem);
-  background: var(--tinta);
-  color: #fff;
+  background: var(--contraste);
+  color: var(--sobre-contraste);
 }
 
 .ocupado p {
@@ -251,14 +251,15 @@
   top: 0;
   left: 0;
   background: var(--enviado);
+  color: var(--sobre-enviado);
 }
 
 .choque-pedido {
   z-index: 1;
   top: 105px;
   right: 0;
-  border: 4px dashed var(--rosa);
-  color: var(--rosa);
+  border: 4px dashed var(--recusado);
+  color: var(--recusado);
   text-align: right;
 }
 
@@ -297,7 +298,7 @@
   max-width: 44rem;
   padding: 1.4rem 1.75rem;
   border-radius: 30px 30px 30px 4px;
-  background: var(--rosa-claro);
+  background: var(--recebido-claro);
 }
 
 .menu li:nth-child(2) .menu-resposta {
@@ -322,7 +323,7 @@
   place-items: center;
   border-radius: 40px 40px 4px 40px;
   background: var(--enviado);
-  color: #fff;
+  color: var(--sobre-enviado);
   font-size: 5rem;
   font-weight: 900;
   line-height: 1;

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { M_PLUS_Rounded_1c } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
+import { variaveis } from "@/lib/paleta";
 import { Toaster } from "@/components/ui/sonner";
 
 const redonda = M_PLUS_Rounded_1c({
@@ -22,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={redonda.variable}>
+    <html lang="pt-BR" className={redonda.variable} style={variaveis}>
       <body className="antialiased">
         <AuthProvider>
           {children}
