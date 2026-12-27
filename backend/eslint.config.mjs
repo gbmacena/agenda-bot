@@ -32,4 +32,9 @@ export default tseslint.config(
       "prettier/prettier": ["error", { endOfLine: "auto" }],
     },
   },
+  {
+    // Os testes ficam fora do tsconfig
+    files: ['**/*spec.ts'],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
 );

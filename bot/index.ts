@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { Client, LocalAuth, Message } from "whatsapp-web.js";
 import axios, { AxiosResponse } from "axios";
 import * as qrcode from "qrcode-terminal";
@@ -11,9 +12,11 @@ interface IApiService {
 
 class ApiService implements IApiService {
   private apiUrl: string;
+  private apiKey: string;
 
-  constructor(apiUrl: string) {
+  constructor(apiUrl: string, apiKey: string) {
     this.apiUrl = apiUrl;
+    this.apiKey = apiKey;
   }
 
   async sendMessage(
@@ -22,7 +25,6 @@ class ApiService implements IApiService {
   ): Promise<{ success: boolean; response?: string }> {
     try {
       const payload = { phoneNumber, message };
-      console.log("Enviando payload:", JSON.stringify(payload));
       const response: AxiosResponse = await axios.post(
         `${this.apiUrl}/bot/message`,
         payload,
@@ -30,6 +32,7 @@ class ApiService implements IApiService {
           timeout: 15000,
           headers: {
             "Content-Type": "application/json",
+            "x-bot-key": this.apiKey,
           },
         },
       );
@@ -57,20 +60,19 @@ class MessageHandler {
   async handle(message: Message): Promise<void> {
     if (!this.isValidMessage(message)) return;
 
-    const phoneNumber = this.extractPhoneNumber(message.from);
-    if (!phoneNumber) {
-      console.error("Failed to extract phone number from:", message.from);
-      return;
-    }
-
     const text = message.body.trim();
 
-    console.log(`Recebido de ${phoneNumber}: ${text}`);
-
     try {
-      console.log(
-        `Enviando para API: phoneNumber=${phoneNumber}, message=${text}`,
+      const phoneNumber = this.extractPhoneNumber(
+        await this.findPhoneId(message.from),
       );
+      if (!phoneNumber) {
+        if (message.from.endsWith("@lid")) {
+          await this.sendErrorMessage(message.from);
+        }
+        return;
+      }
+
       const apiResponse = await this.apiService.sendMessage(phoneNumber, text);
       const reply =
         apiResponse.success && apiResponse.response
@@ -85,35 +87,36 @@ class MessageHandler {
   }
 
   private isValidMessage(message: Message): boolean {
-    const valid = !!(
+    return !!(
       message.from &&
       !message.fromMe &&
-      !message.from.includes("@g.us") &&
+      !/@(g\.us|broadcast)$/.test(message.from) &&
       message.body?.trim()
     );
-    if (!valid) {
-      console.log(
-        `Mensagem inválida: from=${message.from}, body=${message.body}, fromMe=${message.fromMe}`,
+  }
+
+  /** O WhatsApp pode mandar um código interno (@lid) no lugar do telefone. */
+  private async findPhoneId(from: string): Promise<string> {
+    if (/@(c\.us|s\.whatsapp\.net)$/.test(from)) return from;
+
+    const [contact] = from.endsWith("@lid")
+      ? await this.client.getContactLidAndPhone([from])
+      : [];
+    if (!contact?.pn) {
+      console.warn(
+        `Mensagem não atendida: remetente sem telefone (@${from.split("@")[1]})`,
       );
+      return "";
     }
-    return valid;
+    return contact.pn;
   }
 
   private extractPhoneNumber(from: string): string {
-    if (!from || typeof from !== "string") {
-      console.error("Inválido from:", from);
-      return "";
-    }
-
-    let phoneNumber = from.replace("@c.us", "").replace("@s.whatsapp.net", "");
-
-    phoneNumber = phoneNumber.replace(/\D/g, "");
+    const phoneNumber = from.split("@")[0].replace(/\D/g, "");
 
     if (!phoneNumber.startsWith("55") && phoneNumber.length >= 10) {
-      phoneNumber = "55" + phoneNumber;
+      return "55" + phoneNumber;
     }
-
-    console.log(`Original: ${from} -> Extraído: ${phoneNumber}`);
     return phoneNumber;
   }
 
@@ -130,7 +133,7 @@ class WhatsAppBot {
   private client: Client;
   private messageHandler: MessageHandler;
 
-  constructor(apiUrl: string) {
+  constructor(apiUrl: string, apiKey: string) {
     this.client = new Client({
       authStrategy: new LocalAuth(),
       puppeteer: {
@@ -144,7 +147,7 @@ class WhatsAppBot {
       },
     });
 
-    const apiService = new ApiService(apiUrl);
+    const apiService = new ApiService(apiUrl, apiKey);
     this.messageHandler = new MessageHandler(this.client, apiService);
 
     this.registerEvents();
@@ -182,7 +185,11 @@ class WhatsAppBot {
 
 async function main() {
   const apiUrl = process.env.API_URL || "http://localhost:3000";
-  const bot = new WhatsAppBot(apiUrl);
+  const apiKey = process.env.BOT_API_KEY;
+  if (!apiKey) {
+    throw new Error("Configure BOT_API_KEY no .env, com o mesmo valor da API.");
+  }
+  const bot = new WhatsAppBot(apiUrl, apiKey);
 
   process.on("SIGINT", async () => {
     await bot.stop();

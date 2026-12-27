@@ -15,6 +15,8 @@ describe('ScheduleService', () => {
         {
           provide: PrismaService,
           useValue: {
+            $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
+            $queryRaw: jest.fn(),
             schedule: {
               findFirst: jest.fn(),
               create: jest.fn(),

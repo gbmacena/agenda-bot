@@ -1,14 +1,17 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { jaPassou, meiaNoiteUTC } from '../common/datas';
 import { CreateScheduleDto } from './dto/create-schedule.dto';
+import { marcarHorario } from './marcar-horario';
 
 @Injectable()
 export class ScheduleService {
   constructor(private prisma: PrismaService) {}
 
   async createSchedule(userId: string, dto: CreateScheduleDto) {
-    const scheduleDate = new Date(dto.date);
-    if (scheduleDate <= new Date()) {
+    const dia = dto.date.slice(0, 10);
+    const scheduleDate = meiaNoiteUTC(dia);
+    if (jaPassou(dia, dto.startTime)) {
       throw new BadRequestException('Data deve ser no futuro');
     }
 
@@ -18,50 +21,22 @@ export class ScheduleService {
       );
     }
 
-    const conflictingSchedule = await this.prisma.schedule.findFirst({
-      where: {
-        userId,
-        date: scheduleDate,
-        status: 'AGENDADO',
-        OR: [
-          {
-            AND: [
-              { startTime: { lte: dto.startTime } },
-              { endTime: { gt: dto.startTime } },
-            ],
-          },
-          {
-            AND: [
-              { startTime: { lt: dto.endTime } },
-              { endTime: { gte: dto.endTime } },
-            ],
-          },
-          {
-            AND: [
-              { startTime: { gte: dto.startTime } },
-              { endTime: { lte: dto.endTime } },
-            ],
-          },
-        ],
-      },
+    const schedule = await marcarHorario(this.prisma, {
+      date: scheduleDate,
+      startTime: dto.startTime,
+      endTime: dto.endTime,
+      clientName: dto.clientName,
+      service: dto.service,
+      userId,
     });
 
-    if (conflictingSchedule) {
+    if (!schedule) {
       throw new BadRequestException(
         'Horário conflitante com agendamento existente',
       );
     }
 
-    return this.prisma.schedule.create({
-      data: {
-        date: scheduleDate,
-        startTime: dto.startTime,
-        endTime: dto.endTime,
-        clientName: dto.clientName,
-        service: dto.service,
-        userId,
-      },
-    });
+    return schedule;
   }
 
   async getSchedules(userId: string) {

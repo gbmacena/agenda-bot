@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 
 interface PhoneInputProps extends Omit<
@@ -32,9 +32,12 @@ export function PhoneInput({
 
   const formattedValue = useMemo(() => formatPhoneNumber(value), [value]);
 
-  useEffect(() => {
+  // O número mudou: mostra de novo com a máscara
+  const [ultimo, setUltimo] = useState("");
+  if (formattedValue !== ultimo) {
+    setUltimo(formattedValue);
     setDisplayValue(formattedValue);
-  }, [formattedValue]);
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputValue = e.target.value;

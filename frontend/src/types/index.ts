@@ -51,20 +51,6 @@ export interface Schedule {
   updatedAt: string;
 }
 
-export interface CreateScheduleData {
-  clientName: string;
-  phoneNumber: string;
-  service: string;
-  date: string;
-  time: string;
-  duration: number;
-}
-
-export interface AvailableTime {
-  time: string;
-  available: boolean;
-}
-
 export type ViewMode = "day" | "week" | "month";
 
 export interface CalendarDay {

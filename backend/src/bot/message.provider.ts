@@ -48,6 +48,10 @@ export class MessageProvider implements IMessageProvider {
     return MESSAGES.INVALID_DURATION;
   }
 
+  getDurationTooLong(): string {
+    return MESSAGES.DURATION_TOO_LONG;
+  }
+
   getConfirmationMessage(data: {
     clientName: string;
     phoneNumber: string;
@@ -67,10 +71,6 @@ export class MessageProvider implements IMessageProvider {
     return MESSAGES.SCHEDULE_FAILED;
   }
 
-  getViewSchedulesMenu(): string {
-    return MESSAGES.VIEW_SCHEDULES_MENU;
-  }
-
   getNoSchedulesFound(): string {
     return MESSAGES.NO_SCHEDULES_FOUND;
   }
@@ -88,27 +88,6 @@ export class MessageProvider implements IMessageProvider {
     return MESSAGES.SCHEDULES_LIST(schedules);
   }
 
-  getSchedulesListWithId(
-    schedules: Array<{
-      id: string;
-      clientName: string;
-      service: string;
-      date: string;
-      time: string;
-      duration: number;
-    }>,
-  ): string {
-    return MESSAGES.SCHEDULES_LIST_WITH_ID(schedules);
-  }
-
-  getRequestScheduleId(): string {
-    return MESSAGES.REQUEST_SCHEDULE_ID;
-  }
-
-  getInvalidScheduleId(): string {
-    return MESSAGES.INVALID_SCHEDULE_ID;
-  }
-
   getScheduleCancelled(): string {
     return MESSAGES.SCHEDULE_CANCELLED;
   }
@@ -119,10 +98,6 @@ export class MessageProvider implements IMessageProvider {
 
   getCancelFailed(): string {
     return MESSAGES.CANCEL_FAILED;
-  }
-
-  getBackToMainMenu(): string {
-    return MESSAGES.BACK_TO_MAIN_MENU;
   }
 
   getGoodbye(): string {
@@ -147,6 +122,10 @@ export class MessageProvider implements IMessageProvider {
 
   getTimeNotBusinessHours(): string {
     return MESSAGES.TIME_NOT_BUSINESS_HOURS;
+  }
+
+  getTimeAlreadyPassed(): string {
+    return MESSAGES.TIME_ALREADY_PASSED;
   }
 
   getScheduleConflict(): string {

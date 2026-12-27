@@ -6,8 +6,6 @@ import {
   AuthResponse,
   User,
   Schedule,
-  CreateScheduleData,
-  AvailableTime,
 } from "@/types";
 
 class ApiClient {
@@ -60,52 +58,9 @@ class ApiClient {
     return response.data;
   }
 
-  async connectWhatsApp(
-    phoneNumber: string,
-  ): Promise<ApiResponse<{ message: string }>> {
-    const response: AxiosResponse<ApiResponse<{ message: string }>> =
-      await this.client.post("/auth/whatsapp/connect", { phoneNumber });
-    return response.data;
-  }
-
-  async getProfile(): Promise<ApiResponse<User>> {
-    const response: AxiosResponse<ApiResponse<User>> =
-      await this.client.get("/user/profile");
-    return response.data;
-  }
-
-  async updateWhatsapp(whatsappNumber: string): Promise<ApiResponse<User>> {
-    const response: AxiosResponse<ApiResponse<User>> = await this.client.put(
-      "/user/whatsapp",
-      { whatsappNumber },
-    );
-    return response.data;
-  }
-
   async getSchedules(): Promise<ApiResponse<Schedule[]>> {
     const response: AxiosResponse<ApiResponse<Schedule[]>> =
       await this.client.get("/schedule");
-    return response.data;
-  }
-
-  async createSchedule(
-    data: CreateScheduleData,
-  ): Promise<ApiResponse<Schedule>> {
-    const response: AxiosResponse<ApiResponse<Schedule>> =
-      await this.client.post("/schedule", data);
-    return response.data;
-  }
-
-  async getAvailableTimes(date: string): Promise<ApiResponse<AvailableTime[]>> {
-    const response: AxiosResponse<ApiResponse<AvailableTime[]>> =
-      await this.client.get(`/schedule/available/${date}`);
-    return response.data;
-  }
-
-  async cancelSchedule(scheduleId: string): Promise<ApiResponse<void>> {
-    const response: AxiosResponse<ApiResponse<void>> = await this.client.delete(
-      `/schedule/${scheduleId}`,
-    );
     return response.data;
   }
 }

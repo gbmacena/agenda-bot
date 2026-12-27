@@ -154,11 +154,6 @@ export class BotService {
     });
   }
 
-  private isValidPhoneNumber(phoneNumber: string): boolean {
-    const phoneRegex = /^\d{10,15}$/;
-    return phoneRegex.test(phoneNumber.replace(/\D/g, ''));
-  }
-
   private getUserNotFoundMessage(): string {
     return `Olá! 👋 Para agendar um horário, você precisa ter uma conta no sistema.
 
