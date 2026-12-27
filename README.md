@@ -34,12 +34,13 @@ Um sistema completo de agendamento automatizado via WhatsApp, desenvolvido com t
 ### Bot WhatsApp
 
 - **whatsapp-web.js** - Cliente WhatsApp Web
-- **Puppeteer** - Automação de navegador
+- **Puppeteer** - Navegador que o whatsapp-web.js controla
 - **TypeScript** - Tipagem
 
 ### Infraestrutura
 
-- **Jest** - Testes unitários e de integração
+- **Jest** - Testes unitários
+- **GitHub Actions** - Testes, lint e build a cada push
 - **ESLint** - Linting de código
 
 ## 📋 Funcionalidades
@@ -60,18 +61,17 @@ Quem conversa com o bot é o dono da agenda, pelo número cadastrado na conta.
 
 ## 🏗️ Arquitetura
 
-O projeto segue os princípios **SOLID** e **Clean Code**:
+O bot não toca no banco. Ele recebe a mensagem do WhatsApp e repassa para a API, que guarda em que etapa a conversa está e devolve a resposta. O painel lê a mesma API.
 
-- **Single Responsibility**: Cada módulo tem uma responsabilidade única
-- **Open/Closed**: Código extensível sem modificações
-- **Liskov Substitution**: Subtipos substituíveis
-- **Interface Segregation**: Interfaces específicas
-- **Dependency Inversion**: Dependências abstratas
+- A API só aceita mensagens do bot com a chave `BOT_API_KEY`, igual nos dois lados.
+- Conferir se o horário está livre e gravar acontecem na mesma transação serializável. Dois pedidos juntos não marcam o mesmo horário.
+- Cancelar muda o status para `CANCELADO` e libera o horário, sem apagar o registro.
+- Login e cadastro aceitam até 10 tentativas por minuto de cada IP.
 
 ### Estrutura do Projeto
 
 ```
-calendar/
+agenda-bot/
 ├── frontend/          # Aplicação Next.js
 ├── backend/           # API NestJS + Prisma
 ├── bot/              # Bot WhatsApp
@@ -82,33 +82,40 @@ calendar/
 
 ### Pré-requisitos
 
-- Node.js 18+
+- Node.js 20.9 ou mais novo
 - PostgreSQL
-- WhatsApp Web (para o bot)
+- Um número de WhatsApp para o bot e outro para você
 
 ### 1. Backend
 
 ```bash
 cd backend
 npm install
-# Configure o .env com DATABASE_URL
+cp .env.example .env
+# Preencha o .env
 npx prisma migrate dev
 npm run start:dev
 ```
+
+A API abre em `http://localhost:3000` e a documentação das rotas em `http://localhost:3000/api`.
 
 ### 2. Frontend
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev -- -p 3001
 ```
+
+O site abre em `http://localhost:3001`.
 
 ### 3. Bot
 
 ```bash
 cd bot
 npm install
+cp .env.example .env
+# Preencha a BOT_API_KEY com o mesmo valor do backend
 npm run dev
 # Escaneie o QR Code no terminal
 ```
@@ -121,7 +128,8 @@ npm run dev
 
 ```env
 DATABASE_URL="postgresql://user:password@localhost:5432/calendar"
-JWT_SECRET="your-super-secret-jwt-key"
+JWT_SECRET="um-texto-longo-e-aleatorio"
+BOT_API_KEY="outro-texto-longo-e-aleatorio"
 PORT=3000
 ```
 
@@ -129,23 +137,23 @@ PORT=3000
 
 ```env
 API_URL="http://localhost:3000"
+BOT_API_KEY="o-mesmo-valor-do-backend"
+```
+
+#### Frontend (.env.local, opcional)
+
+```env
+NEXT_PUBLIC_API_URL="http://localhost:3000"
 ```
 
 ## 🧪 Testes
-
-### Backend
 
 ```bash
 cd backend
 npm test
 ```
 
-### Frontend
-
-```bash
-cd frontend
-npm run test
-```
+O GitHub Actions roda os testes e o build do backend, e o lint e o build do frontend, a cada push.
 
 ## 📱 Uso do Bot
 
@@ -156,6 +164,7 @@ npm run test
    - "1" - Agendar horário
    - "2" - Ver agendamentos
    - "3" - Cancelar agendamento
+5. Digite "CANCELAR" em qualquer etapa para voltar ao menu
 
 ## 🤝 Contribuição
 
