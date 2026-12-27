@@ -71,12 +71,3 @@ export interface CalendarDay {
   date: Date;
   isCurrentMonth: boolean;
 }
-
-export interface ScheduleFilters {
-  status?: string;
-  service?: string;
-  dateRange?: {
-    start: Date;
-    end: Date;
-  };
-}
