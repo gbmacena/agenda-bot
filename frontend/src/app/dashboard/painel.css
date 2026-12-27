@@ -232,7 +232,12 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   hyphens: auto;
+  overflow-wrap: anywhere;
   white-space: normal;
+}
+
+.balao[data-tamanho="cheio"] strong {
+  -webkit-line-clamp: 3;
 }
 
 .balao-dura {

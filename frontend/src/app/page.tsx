@@ -126,7 +126,7 @@ export default function Home() {
 
       <section className="semana">
         <h2>No painel, quanto mais longo o atendimento, maior o balão</h2>
-        <p>Veja por dia, semana ou mês. O verde é hoje.</p>
+        <p>Veja por dia, semana ou mês. O balão mais forte é o de hoje.</p>
         <SemanaDeExemplo />
       </section>
 
