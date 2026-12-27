@@ -71,6 +71,7 @@ export class ScheduleService implements IScheduleService {
       const schedules = await this.prisma.schedule.findMany({
         where: {
           userId: user.id,
+          status: 'AGENDADO',
           date: {
             gte: meiaNoiteUTC(agoraNoBrasil().dia),
           },
@@ -110,6 +111,7 @@ export class ScheduleService implements IScheduleService {
         where: {
           id: scheduleId,
           userId: user.id,
+          status: 'AGENDADO',
           date: {
             gte: meiaNoiteUTC(agoraNoBrasil().dia),
           },
@@ -120,8 +122,9 @@ export class ScheduleService implements IScheduleService {
         return { success: false, error: 'SCHEDULE_NOT_FOUND' };
       }
 
-      await this.prisma.schedule.delete({
+      await this.prisma.schedule.update({
         where: { id: scheduleId },
+        data: { status: 'CANCELADO' },
       });
 
       return { success: true };
@@ -147,6 +150,7 @@ export class ScheduleService implements IScheduleService {
         where: {
           userId,
           date: scheduleDate,
+          status: 'AGENDADO',
         },
       });
 
