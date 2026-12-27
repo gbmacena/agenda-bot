@@ -1,3 +1,4 @@
+import { chaveDoDia } from "@/lib/agenda";
 import { Schedule } from "@/types";
 
 /** Semana de exemplo mostrada na página inicial. */
@@ -33,7 +34,7 @@ export function exemploDoDia(dia: Date): Schedule[] {
       userId: "exemplo",
       clientName,
       service,
-      date: "",
+      date: chaveDoDia(dia),
       startTime,
       endTime: "",
       duration,

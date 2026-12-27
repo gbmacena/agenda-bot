@@ -1,0 +1,122 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { toast } from "sonner";
+import { Digitando } from "@/components/digitando";
+import { Logo } from "@/components/logo";
+import { useAgora, useCalendar, useSchedules } from "@/hooks";
+import { useAuth } from "@/lib/auth";
+import {
+  StatisticsCards,
+  UpcomingSchedules,
+  DateNavigator,
+  CalendarView,
+} from "@/components/dashboard";
+
+export function Painel() {
+  const { user, logout } = useAuth();
+  const router = useRouter();
+  const agora = useAgora();
+  const {
+    viewMode,
+    setViewMode,
+    currentDate,
+    setCurrentDate,
+    getWeekDays,
+    getMonthDays,
+    navigateDate,
+    goToToday,
+  } = useCalendar();
+  const {
+    marcados,
+    situacao,
+    erro,
+    loadSchedules,
+    retry,
+    getSchedulesForDate,
+  } = useSchedules();
+  const weekDays = getWeekDays();
+
+  useEffect(() => {
+    loadSchedules();
+  }, [loadSchedules]);
+
+  const handleLogout = () => {
+    logout();
+    toast.success("Você saiu da sua conta.");
+    router.push("/");
+  };
+
+  const abrirDia = (dia: Date) => {
+    setCurrentDate(dia);
+    setViewMode("day");
+    window.scrollTo({ top: 0 });
+  };
+
+  return (
+    <div className="painel">
+      <header className="painel-topo">
+        <Link href="/" aria-label="AgendaBot, página inicial">
+          <Logo />
+        </Link>
+        <span className="painel-dono">{user?.name}</span>
+        <button type="button" className="painel-sair" onClick={handleLogout}>
+          Sair
+        </button>
+      </header>
+
+      <main className="painel-corpo">
+        <DateNavigator
+          viewMode={viewMode}
+          currentDate={currentDate}
+          weekDays={weekDays}
+          onNavigate={navigateDate}
+          onGoToToday={goToToday}
+          onViewModeChange={setViewMode}
+        />
+        <div className="folha" data-situacao={situacao}>
+          {situacao === "carregando" && (
+            <div className="espera" role="status">
+              <p className="aviso">
+                Buscando seus horários <Digitando />
+              </p>
+            </div>
+          )}
+          {situacao === "erro" && (
+            <div className="espera">
+              <div className="aviso" role="alert">
+                <h2>Sua agenda não carregou</h2>
+                <p>
+                  {erro} Isso não quer dizer que ela esteja vazia.
+                </p>
+                <button type="button" className="botao" onClick={retry}>
+                  Tentar de novo
+                </button>
+              </div>
+            </div>
+          )}
+          {situacao === "pronto" && (
+            <>
+              <CalendarView
+                viewMode={viewMode}
+                currentDate={currentDate}
+                weekDays={weekDays}
+                monthDays={getMonthDays()}
+                today={agora}
+                onPickDate={setCurrentDate}
+                onOpenDay={abrirDia}
+                getSchedulesForDate={getSchedulesForDate}
+              />
+              <aside className="painel-lado">
+                <StatisticsCards schedules={marcados} agora={agora} />
+                <UpcomingSchedules schedules={marcados} agora={agora} />
+              </aside>
+            </>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

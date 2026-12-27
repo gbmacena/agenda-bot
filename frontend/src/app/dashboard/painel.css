@@ -1,6 +1,8 @@
+/* O laranja fica só no alto. A agenda é uma folha branca que vai até o fim da tela. */
 .painel {
+  display: flex;
   min-height: 100dvh;
-  background: var(--conversa);
+  flex-direction: column;
 }
 
 .painel-espera {
@@ -32,16 +34,35 @@
 }
 
 .painel-corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.folha {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  grid-template-rows: auto 1fr;
-  column-gap: 2rem;
-  padding: 0 2rem 3rem;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 2rem;
+  padding: 0.5rem 2rem 3rem 1rem;
+  border-radius: 32px 32px 0 0;
+  background: var(--papel);
 }
 
 .painel-lado {
-  grid-column: 2;
-  grid-row: 1 / 3;
+  padding-top: 1.1rem;
+}
+
+/* Espera e erro: a mesma folha pautada, sem horário nenhum */
+.espera {
+  grid-column: 1 / 3;
+  min-height: 60vh;
+  margin: 3.4rem 0 0 1rem;
+  padding: 1.5rem;
+  background: repeating-linear-gradient(
+    var(--linha) 0 2px,
+    transparent 2px 84px
+  );
 }
 
 /* Navegação */
@@ -50,7 +71,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1.5rem;
-  padding-bottom: 1.25rem;
+  padding: 0 2rem 1.25rem;
 }
 
 .navegador-titulo {
@@ -122,6 +143,19 @@
   color: var(--tinta-suave);
 }
 
+.dias button > * {
+  pointer-events: none;
+}
+
+.dias button[data-abre="false"] {
+  cursor: default;
+}
+
+.dias button[data-abre="true"]:hover {
+  border-radius: 16px 16px 16px 0;
+  background: var(--recebido-claro);
+}
+
 .dias b {
   font-size: 1.6rem;
   font-weight: 900;
@@ -180,18 +214,44 @@
 }
 
 .balao {
+  --largura: calc((100% - 14px) / var(--faixas));
   position: absolute;
   top: calc(var(--de) * var(--alto) + 3px);
-  right: 5px;
-  left: 9px;
-  display: flex;
-  flex-direction: column;
+  left: calc(9px + var(--faixa) * var(--largura));
+  width: calc(var(--largura) - (var(--faixas) - 1) * 4px);
   height: calc(var(--dura) * var(--alto) - 4px);
-  padding: 0.45rem 0.6rem;
+  --fundo: var(--recebido);
+  --fundo-forte: var(--conversa-realce);
+}
+
+/* O que não cabe na altura cai para uma segunda coluna, escondida: nunca aparece texto pela metade */
+.balao button {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  column-gap: 2rem;
+  padding: 5px 0.6rem;
+  overflow: hidden;
   border-radius: 16px 16px 16px 0;
-  background: var(--recebido);
+  background: var(--fundo);
   font-size: 0.875rem;
   line-height: 1.2;
+  text-align: left;
+}
+
+.balao button:hover,
+.balao:has(button:hover)::before {
+  background: var(--fundo-forte);
+}
+
+.balao button:focus-visible {
+  outline-offset: 2px;
+}
+
+.balao:focus-within {
+  z-index: 1;
 }
 
 /* O rabinho do balão, encostado na linha em que o atendimento termina */
@@ -201,14 +261,37 @@
   left: -8px;
   width: 9px;
   height: 12px;
-  background: inherit;
+  background: var(--fundo);
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
   content: "";
 }
 
 .coluna[data-hoje="true"] .balao {
-  background: var(--enviado);
+  --fundo: var(--enviado);
+  --fundo-forte: var(--enviado-forte);
   color: var(--sobre-enviado);
+}
+
+.balao[data-cancelado="true"][data-cancelado="true"] {
+  --fundo: var(--papel);
+  --fundo-forte: var(--recebido-claro);
+  color: var(--tinta-suave);
+}
+
+.balao[data-cancelado="true"] button {
+  border: 2px dashed var(--campo);
+}
+
+.balao[data-cancelado="true"]::before {
+  display: none;
+}
+
+.balao[data-cancelado="true"] strong {
+  text-decoration: line-through;
+}
+
+.balao button > * {
+  width: 100%;
 }
 
 .balao time {
@@ -217,27 +300,32 @@
 
 .balao strong,
 .balao-servico {
-  flex-shrink: 0;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--linhas, 1);
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 
 .balao strong {
   font-weight: 800;
 }
 
-.balao[data-tamanho="cheio"] :is(strong, .balao-servico) {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  hyphens: auto;
-  overflow-wrap: anywhere;
-  white-space: normal;
+.balao[data-tamanho="medio"] {
+  --linhas: 2;
 }
 
-.balao[data-tamanho="cheio"] strong {
-  -webkit-line-clamp: 3;
+.balao[data-tamanho="longo"] {
+  --linhas: 3;
+}
+
+.balao[data-tamanho="cheio"] {
+  --linhas: 5;
+}
+
+.balao[data-tamanho="medio"] button {
+  padding-block: 4px;
 }
 
 .balao-dura {
@@ -245,123 +333,243 @@
 }
 
 /* Meia hora: hora e nome em duas linhas justas. Menos que isso, só o nome. */
-.balao:is([data-tamanho="curto"], [data-tamanho="minimo"]) {
+.balao:is([data-tamanho="curto"], [data-tamanho="minimo"]) button {
   justify-content: center;
   padding-block: 0;
   border-radius: 12px 12px 12px 0;
   line-height: 1.12;
 }
 
-.balao[data-tamanho="minimo"] time {
-  display: none;
-}
-
-.balao:not([data-tamanho="longo"], [data-tamanho="cheio"]) .balao-servico {
+.balao[data-tamanho="minimo"] time,
+.balao:is([data-tamanho="curto"], [data-tamanho="minimo"]) .balao-servico {
   display: none;
 }
 
 [data-dias="1"] .balao {
-  max-width: 620px;
+  max-width: 720px;
+}
+
+[data-dias="1"] .balao button {
+  padding-inline: 1rem;
   font-size: 1.05rem;
+}
+
+[data-dias="1"] .balao-dura {
+  display: inline;
+  font-weight: 500;
 }
 
 [data-dias="1"] .balao strong {
   font-size: 1.25rem;
 }
 
-.grade-aviso {
+.colunas > .aviso {
   position: absolute;
   top: calc(var(--alto) * 2 + 10px);
   left: 1.5rem;
-  max-width: 26rem;
-  padding: 1.1rem 1.35rem;
-  border-radius: 24px 24px 24px 0;
-  background: var(--recebido-claro);
-  font-size: 1.125rem;
-  font-weight: 700;
+}
+
+.so-celular {
+  display: none;
 }
 
 /* Lado */
 .resumo {
   display: grid;
-  padding: 0.35rem 0 1.5rem;
+  padding-bottom: 1.75rem;
 }
 
 .resumo strong {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 900;
-  letter-spacing: -0.03em;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
 }
 
 .proximos h2 {
-  padding-bottom: 0.75rem;
+  padding-bottom: 0.6rem;
   font-size: 1.125rem;
   font-weight: 900;
 }
 
-.proximos ul {
-  display: grid;
-  gap: 0.6rem;
-}
-
 .proximos li {
   display: grid;
-  gap: 0.1rem;
-  padding: 0.8rem 1rem;
-  border-radius: 20px 20px 20px 0;
-  background: var(--papel);
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  padding: 0.8rem 0;
+  border-top: 2px solid var(--linha);
+  line-height: 1.3;
 }
 
 .proximos time {
+  grid-row: span 3;
   font-size: 1.5rem;
   font-weight: 900;
-  line-height: 1.1;
+  line-height: 1.05;
   letter-spacing: -0.03em;
 }
 
 .proximos strong,
 .proximos span {
-  display: block;
-  line-height: 1.3;
+  grid-column: 2;
+  overflow-wrap: anywhere;
+}
+
+.proximos strong {
+  font-weight: 800;
 }
 
 .proximos span {
   color: var(--tinta-suave);
+}
+
+.proximos .proximos-dia {
+  color: var(--hoje);
+  font-weight: 700;
+}
+
+.proximos-dia::first-letter,
+.ficha-dia::first-letter {
+  text-transform: uppercase;
+}
+
+/* O balão aberto */
+.ficha {
+  display: block;
+  width: min(30rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem 2rem 1.75rem;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 38px 38px 38px 4px;
+  background: var(--recebido);
+  color: var(--tinta);
+  font-size: 1.1875rem;
+  line-height: 1.4;
+}
+
+.ficha[data-hoje="true"] {
+  --foco: var(--sobre-enviado);
+  background: var(--enviado);
+  color: var(--sobre-enviado);
+}
+
+.ficha[data-cancelado="true"] {
+  --foco: var(--tinta);
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.ficha-hora {
+  font-size: 5rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.ficha-nome {
+  padding-top: 0.75rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ficha-servico {
+  padding-bottom: 1.1rem;
+  color: inherit;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+
+.ficha-dia,
+.ficha p strong {
+  display: block;
+  font-weight: 800;
+}
+
+.ficha-fechar {
+  min-height: 48px;
+  margin-top: 1.25rem;
+  padding: 0 1.5rem;
+  border-radius: 24px 24px 4px 24px;
+  background: var(--papel);
+  color: var(--tinta);
+  font-weight: 800;
+}
+
+.ficha[data-cancelado="true"] .ficha-fechar,
+.ficha-fechar:hover {
+  background: var(--recebido-claro);
 }
 
 /* Mês */
 .mes {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  gap: 0 0.75rem;
   align-content: start;
+  padding: 1.1rem 0 0 1rem;
+}
+
+.mes > .aviso {
+  grid-column: 1 / 8;
+  margin-bottom: 1.5rem;
 }
 
 .mes-semana {
-  padding: 0 0.75rem;
+  padding: 0 0.6rem 0.5rem;
+  color: var(--tinta-suave);
   font-weight: 700;
 }
 
 .mes-dia {
   position: relative;
-  min-height: 118px;
-  padding: 0.6rem 0.75rem;
-  border-radius: 20px 20px 20px 0;
-  background: var(--papel);
+  min-height: 128px;
+  padding: 0.5rem 0.6rem;
+  border-top: 2px solid var(--linha);
   font-size: 0.875rem;
+  line-height: 1.45;
 }
 
-.mes-dia b {
-  font-size: 1.25rem;
+.mes-abrir {
+  font-size: 1.375rem;
   font-weight: 900;
+  line-height: 1.3;
+}
+
+/* O dia inteiro é clicável, sem prender o texto dentro do botão */
+.mes-abrir::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px 18px 18px 0;
+  content: "";
+}
+
+.mes-abrir:focus-visible {
+  outline: none;
+}
+
+.mes-abrir:focus-visible::after {
+  outline: 3px solid var(--foco);
+}
+
+.mes-dia:hover {
+  border-radius: 18px 18px 18px 0;
+  background: var(--recebido-claro);
 }
 
 .mes-dia[data-fora="true"] {
-  background: var(--recebido-claro);
   color: var(--tinta-suave);
 }
 
+.mes-dia[data-fora="true"] .mes-abrir {
+  font-weight: 500;
+}
+
 .mes-dia[data-hoje="true"] {
+  border-radius: 18px 18px 18px 0;
+  border-color: var(--enviado);
   background: var(--enviado);
   color: var(--sobre-enviado);
 }
@@ -381,14 +589,17 @@
 }
 
 @media (max-width: 1100px) {
-  .painel-corpo {
+  .folha {
     grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .espera {
+    grid-column: 1;
   }
 
   .painel-lado {
-    grid-column: 1;
-    grid-row: auto;
-    padding-top: 2rem;
+    padding-left: 1rem;
   }
 }
 
@@ -402,14 +613,9 @@
     font-size: 1.25rem;
   }
 
-  .painel-corpo {
-    padding: 0.5rem 0 2rem;
-  }
-
-  .navegador,
-  .painel-lado,
-  .mes {
-    padding-inline: 1rem;
+  .navegador {
+    column-gap: 0;
+    padding: 0.25rem 1rem 0.9rem;
   }
 
   .navegador-titulo {
@@ -426,17 +632,29 @@
     gap: 0;
   }
 
-  .navegador {
-    column-gap: 0;
-  }
-
   .modos button,
   .passos button {
     padding: 0 0.7rem;
   }
 
-  .grade {
-    --alto: 84px;
+  .folha {
+    padding: 0 0 2.5rem;
+    border-radius: 28px 28px 0 0;
+  }
+
+  .espera {
+    margin: 2rem 0 0;
+    padding: 1.25rem 1rem;
+  }
+
+  .painel-lado {
+    padding-inline: 1rem;
+  }
+
+  /* 100 px por hora: meia hora fica com 46 px de toque */
+  .grade,
+  .grade[data-dias="1"] {
+    --alto: 100px;
     grid-template-columns: 60px minmax(0, 1fr);
     border-radius: 28px 28px 0 0;
   }
@@ -467,13 +685,13 @@
     background: currentColor;
   }
 
-  .dias button[aria-pressed="true"] {
-    border-bottom-left-radius: 0;
+  .dias button[data-escolhido="true"] {
+    border-radius: 18px 18px 18px 0;
     background: var(--marcado);
     color: var(--sobre-marcado);
   }
 
-  .dias button[aria-pressed="true"] b {
+  .dias button[data-escolhido="true"] b {
     color: var(--sobre-marcado);
   }
 
@@ -485,26 +703,47 @@
     display: none;
   }
 
-  .balao {
+  .balao button {
     font-size: 1rem;
   }
 
+  .so-celular {
+    display: block;
+    position: absolute;
+    top: calc(var(--alto) * 2 + 10px);
+    left: 1rem;
+  }
+
+  .colunas > .aviso {
+    right: 0.5rem;
+    left: 1rem;
+  }
+
+  .ficha {
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+
+  .ficha-hora {
+    font-size: 4.25rem;
+  }
+
   .mes {
-    gap: 4px;
+    gap: 0 4px;
+    padding: 1rem 0.75rem 0;
   }
 
   .mes-semana {
-    padding: 0;
+    padding: 0 0 0.4rem;
     font-size: 0.875rem;
     text-align: center;
   }
 
   .mes-dia {
     display: grid;
-    min-height: 62px;
+    min-height: 68px;
+    align-content: start;
     justify-items: center;
-    padding: 0.4rem 0;
-    border-radius: 14px 14px 14px 0;
+    padding: 0.35rem 0;
   }
 
   .mes-dia ul {
@@ -513,7 +752,7 @@
 
   .mes-conta {
     display: grid;
-    min-width: 24px;
+    min-width: 26px;
     height: 24px;
     place-items: center;
     border-radius: 12px 12px 12px 0;

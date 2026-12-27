@@ -1,33 +1,44 @@
-import React from "react";
 import { Schedule } from "@/types";
+import {
+  dataDoAtendimento,
+  diaPorExtenso,
+  hora,
+  intervalo,
+  mesmoDia,
+  porVir,
+} from "@/lib/agenda";
 
 interface UpcomingSchedulesProps {
   schedules: Schedule[];
+  agora: Date;
 }
 
-export function UpcomingSchedules({ schedules }: UpcomingSchedulesProps) {
-  if (schedules.length === 0) {
-    return null;
-  }
+export function UpcomingSchedules({ schedules, agora }: UpcomingSchedulesProps) {
+  const proximos = porVir(schedules, agora).slice(0, 4);
+  const amanha = new Date(agora);
+  amanha.setDate(amanha.getDate() + 1);
+
+  const quando = (s: Schedule) => {
+    const dia = dataDoAtendimento(s);
+    const { inicio, fim } = intervalo(s);
+    if (mesmoDia(dia, agora))
+      return inicio <= agora.getHours() * 60 + agora.getMinutes()
+        ? `Agora, até ${hora(fim)}`
+        : "Hoje";
+    return mesmoDia(dia, amanha) ? "Amanhã" : diaPorExtenso(dia);
+  };
 
   return (
     <div className="proximos">
-      <h2>A partir de hoje</h2>
+      <h2>Próximos horários</h2>
+      {proximos.length === 0 && <p>Nada marcado daqui para a frente.</p>}
       <ul>
-        {schedules.map((s) => (
+        {proximos.map((s) => (
           <li key={s.id}>
             <time>{s.startTime}</time>
-            <div>
-              <strong>{s.clientName}</strong>
-              <span>{s.service}</span>
-              <span>
-                {new Date(s.date).toLocaleDateString("pt-BR", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "short",
-                })}
-              </span>
-            </div>
+            <strong>{s.clientName}</strong>
+            {s.service && <span>{s.service}</span>}
+            <span className="proximos-dia">{quando(s)}</span>
           </li>
         ))}
       </ul>

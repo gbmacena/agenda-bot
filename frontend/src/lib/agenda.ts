@@ -30,6 +30,81 @@ export function duracaoPorExtenso(min: number) {
 export const porHora = (a: Schedule, b: Schedule) =>
   a.startTime.localeCompare(b.startTime);
 
+/** Dia do calendário no relógio de quem usa, como "2026-12-09". */
+export const chaveDoDia = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/**
+ * Dia do atendimento. A API grava a meia-noite do servidor, que pode ser 00:00
+ * ou 03:00 em UTC. Nos dois casos o dia certo é o que está escrito no texto.
+ */
+export const diaDoAtendimento = (s: Schedule) => s.date.slice(0, 10);
+
+/** O mesmo dia, como data local, para escrever por extenso. */
+export function dataDoAtendimento(s: Schedule) {
+  const [ano, mes, dia] = diaDoAtendimento(s).split("-").map(Number);
+  return new Date(ano, mes - 1, dia);
+}
+
+export const cancelado = (s: Schedule) => s.status === "CANCELADO";
+
+export const diaPorExtenso = (d: Date) =>
+  d.toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+/** Atendimentos marcados que ainda não terminaram, do mais próximo ao mais distante. */
+export function porVir(lista: Schedule[], agora: Date) {
+  const hoje = chaveDoDia(agora);
+  const minuto = agora.getHours() * 60 + agora.getMinutes();
+  return lista
+    .filter((s) => {
+      if (cancelado(s)) return false;
+      const dia = diaDoAtendimento(s);
+      return dia > hoje || (dia === hoje && intervalo(s).fim > minuto);
+    })
+    .sort(
+      (a, b) =>
+        diaDoAtendimento(a).localeCompare(diaDoAtendimento(b)) || porHora(a, b),
+    );
+}
+
+/** Tira o cancelado cujo horário já foi ocupado por outro. Na semana não há largura para os dois. */
+export function semCanceladoCoberto(lista: Schedule[]) {
+  return lista.filter((c) => {
+    if (!cancelado(c)) return true;
+    const a = intervalo(c);
+    return !lista.some((s) => {
+      const b = intervalo(s);
+      return !cancelado(s) && b.inicio < a.fim && b.fim > a.inicio;
+    });
+  });
+}
+
+/** Divide a largura do dia entre atendimentos que se cruzam. A lista vem em ordem de hora. */
+export function emFaixas(lista: Schedule[]) {
+  const saida: { s: Schedule; faixa: number; faixas: number }[] = [];
+  let grupo: typeof saida = [];
+  let livres: number[] = [];
+  for (const s of lista) {
+    const { inicio, fim } = intervalo(s);
+    if (livres.every((f) => f <= inicio)) {
+      grupo = [];
+      livres = [];
+    }
+    let faixa = livres.findIndex((f) => f <= inicio);
+    if (faixa < 0) faixa = livres.length;
+    livres[faixa] = fim;
+    const item = { s, faixa, faixas: 1 };
+    grupo.push(item);
+    saida.push(item);
+    for (const i of grupo) i.faixas = livres.length;
+  }
+  return saida;
+}
+
 export const mesmoDia = (a: Date, b: Date) =>
   a.toDateString() === b.toDateString();
 

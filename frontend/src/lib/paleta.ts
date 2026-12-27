@@ -19,7 +19,7 @@ export const paleta = {
   "sobre-enviado": "#ffffff",
   "enviado-forte": "#07553a",
 
-  recebido: "#ffc68f",
+  recebido: "#ffd9b0",
   "recebido-claro": "#ffe8d1",
 
   marcado: "#06302a",

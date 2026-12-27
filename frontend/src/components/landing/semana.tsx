@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarView } from "@/components/dashboard";
+import { CalendarView } from "@/components/dashboard/CalendarView";
 import { HOJE_EXEMPLO, SEMANA_EXEMPLO, exemploDoDia } from "@/lib/exemplo";
 
 /** A mesma grade do painel, com uma semana de exemplo. */

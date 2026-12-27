@@ -36,7 +36,7 @@ export function useCalendar() {
       days.push({ date: new Date(year, month, i), isCurrentMonth: true });
     }
 
-    const remainingDays = 35 - days.length;
+    const remainingDays = (7 - (days.length % 7)) % 7;
     for (let i = 1; i <= remainingDays; i++) {
       days.push({ date: new Date(year, month + 1, i), isCurrentMonth: false });
     }
@@ -52,7 +52,16 @@ export function useCalendar() {
       } else if (viewMode === "week") {
         newDate.setDate(newDate.getDate() + (direction === "next" ? 7 : -7));
       } else {
+        // 31 de janeiro avança para 28 de fevereiro, sem pular para março
+        const dia = newDate.getDate();
+        newDate.setDate(1);
         newDate.setMonth(newDate.getMonth() + (direction === "next" ? 1 : -1));
+        const ultimo = new Date(
+          newDate.getFullYear(),
+          newDate.getMonth() + 1,
+          0,
+        ).getDate();
+        newDate.setDate(Math.min(dia, ultimo));
       }
       setCurrentDate(newDate);
     },

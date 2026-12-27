@@ -32,6 +32,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
       }
+    } else if (storedUser === "undefined") {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
     }
 
     setIsLoading(false);

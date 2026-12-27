@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { BOT } from "@/lib/bot";
 import { SemanaDeExemplo } from "@/components/landing/semana";
 import "./dashboard/painel.css";
 import "./inicial.css";
-
-const BOT = "https://wa.me/5583991647073";
 
 const CONVERSA = [
   ["Qual é o nome do cliente?", "João Silva"],

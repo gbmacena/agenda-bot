@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
-import { Loader2 } from "lucide-react";
+import { Digitando } from "@/components/digitando";
 
 export default function DashboardLayout({
   children,
@@ -24,16 +24,14 @@ export default function DashboardLayout({
     }
   }, [isLoading, router]);
 
-  if (isLoading) {
+  // Vale também para quem está sem login, enquanto a página de entrada abre
+  if (isLoading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
+      <p className="painel-espera" role="status">
+        <span className="sr-only">Carregando</span>
+        <Digitando />
+      </p>
     );
-  }
-
-  if (!user) {
-    return null;
   }
 
   return <>{children}</>;
