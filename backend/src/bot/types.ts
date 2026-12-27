@@ -108,6 +108,7 @@ export interface IMessageProvider {
   getInvalidService(): string;
   getDateNotFuture(): string;
   getTimeNotBusinessHours(): string;
+  getTimeAlreadyPassed(): string;
   getScheduleConflict(): string;
 }
 
@@ -117,6 +118,7 @@ export interface IValidationService {
   isBusinessHours(time: string): boolean;
   isValidDate(date: string): boolean;
   isFutureDate(date: string): boolean;
+  isPastTime(date: string, time: string): boolean;
   isValidName(name: string): boolean;
   isValidService(service: string): boolean;
   parseDuration(input: string): number | null;

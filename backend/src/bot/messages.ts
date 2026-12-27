@@ -171,5 +171,7 @@ Digite o ID do agendamento que deseja cancelar:
 
   TIME_NOT_BUSINESS_HOURS: `❌ Horário fora do expediente. Use entre 08:00 e 18:00.`,
 
+  TIME_ALREADY_PASSED: `❌ Este horário já passou. Escolha um horário mais tarde ou digite "CANCELAR" para voltar ao menu.`,
+
   SCHEDULE_CONFLICT: `❌ Este horário já está ocupado. Por favor, escolha outro horário ou data.`,
 } as const;

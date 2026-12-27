@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { agoraNoBrasil, diaISO, jaPassou } from '../common/datas';
 import { IValidationService } from './types';
 
 const DURACAO_MAXIMA = 10 * 60;
@@ -38,11 +39,11 @@ export class ValidationService implements IValidationService {
   }
 
   isFutureDate(date: string): boolean {
-    const [day, month, year] = date.split('/').map(Number);
-    const inputDate = new Date(year, month - 1, day);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return inputDate >= today;
+    return diaISO(date) >= agoraNoBrasil().dia;
+  }
+
+  isPastTime(date: string, time: string): boolean {
+    return jaPassou(diaISO(date), time);
   }
 
   isValidName(name: string): boolean {

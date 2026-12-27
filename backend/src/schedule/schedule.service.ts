@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { jaPassou, meiaNoiteUTC } from '../common/datas';
 import { CreateScheduleDto } from './dto/create-schedule.dto';
 
 @Injectable()
@@ -7,8 +8,9 @@ export class ScheduleService {
   constructor(private prisma: PrismaService) {}
 
   async createSchedule(userId: string, dto: CreateScheduleDto) {
-    const scheduleDate = new Date(dto.date);
-    if (scheduleDate <= new Date()) {
+    const dia = dto.date.slice(0, 10);
+    const scheduleDate = meiaNoiteUTC(dia);
+    if (jaPassou(dia, dto.startTime)) {
       throw new BadRequestException('Data deve ser no futuro');
     }
 

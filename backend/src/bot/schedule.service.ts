@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { agoraNoBrasil, diaISO, meiaNoiteUTC } from '../common/datas';
 import { IScheduleService } from './types';
 
 @Injectable()
@@ -36,7 +37,7 @@ export class ScheduleService implements IScheduleService {
           userId: user.id,
           clientName: data.clientName,
           service: data.service,
-          date: this.parseDate(data.date),
+          date: meiaNoiteUTC(diaISO(data.date)),
           startTime: data.time,
           endTime: this.addDuration(data.time, data.duration),
           duration: data.duration,
@@ -71,7 +72,7 @@ export class ScheduleService implements IScheduleService {
         where: {
           userId: user.id,
           date: {
-            gte: new Date(new Date().toDateString()),
+            gte: meiaNoiteUTC(agoraNoBrasil().dia),
           },
         },
         orderBy: {
@@ -84,7 +85,7 @@ export class ScheduleService implements IScheduleService {
         id: schedule.id,
         clientName: schedule.clientName,
         service: schedule.service || 'Serviço não especificado',
-        date: schedule.date.toLocaleDateString('pt-BR'),
+        date: schedule.date.toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
         time: schedule.startTime,
         duration: schedule.duration || 0,
       }));
@@ -110,7 +111,7 @@ export class ScheduleService implements IScheduleService {
           id: scheduleId,
           userId: user.id,
           date: {
-            gte: new Date(new Date().toDateString()),
+            gte: meiaNoiteUTC(agoraNoBrasil().dia),
           },
         },
       });
@@ -137,7 +138,7 @@ export class ScheduleService implements IScheduleService {
     duration: number,
   ): Promise<boolean> {
     try {
-      const scheduleDate = this.parseDate(date);
+      const scheduleDate = meiaNoiteUTC(diaISO(date));
       const [startHour, startMinute] = time.split(':').map(Number);
       const startTime = startHour * 60 + startMinute;
       const endTime = startTime + duration;
@@ -166,11 +167,6 @@ export class ScheduleService implements IScheduleService {
       console.error('Erro ao verificar conflito:', error);
       return false;
     }
-  }
-
-  private parseDate(dateString: string): Date {
-    const [day, month, year] = dateString.split('/').map(Number);
-    return new Date(year, month - 1, day);
   }
 
   private addDuration(time: string, durationMinutes: number): string {

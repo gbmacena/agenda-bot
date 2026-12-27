@@ -149,6 +149,10 @@ export class MessageProvider implements IMessageProvider {
     return MESSAGES.TIME_NOT_BUSINESS_HOURS;
   }
 
+  getTimeAlreadyPassed(): string {
+    return MESSAGES.TIME_ALREADY_PASSED;
+  }
+
   getScheduleConflict(): string {
     return MESSAGES.SCHEDULE_CONFLICT;
   }

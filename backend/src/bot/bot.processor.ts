@@ -225,6 +225,13 @@ export class BotProcessor implements IBotProcessor {
       );
     }
 
+    if (this.validationService.isPastTime(session.tempData.date ?? '', time)) {
+      return this.createResponse(
+        BotStep.REQUEST_TIME,
+        this.messageProvider.getTimeAlreadyPassed(),
+      );
+    }
+
     session.tempData = { ...session.tempData, time };
     return this.createResponse(
       BotStep.REQUEST_DURATION,
