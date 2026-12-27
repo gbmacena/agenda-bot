@@ -1,16 +1,9 @@
-import { Body, Controller, Post, Get, UseGuards, Req } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBody,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
-import { JwtAuthGuard } from './jwt.guard';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -120,53 +113,5 @@ export class AuthController {
   })
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
-  }
-
-  @Post('whatsapp/connect')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Connect WhatsApp number to user account' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        phoneNumber: { type: 'string', example: '+5511999999999' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'WhatsApp connected successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', example: true },
-        data: {
-          type: 'object',
-          properties: {
-            message: {
-              type: 'string',
-              example: 'WhatsApp conectado com sucesso',
-            },
-          },
-        },
-        timestamp: { type: 'string', format: 'date-time' },
-      },
-    },
-  })
-  async connectWhatsApp(
-    @Body() body: { phoneNumber: string },
-    @Req() req: any,
-  ) {
-    const userId = req.user.sub;
-    const result = await this.authService.connectWhatsApp(
-      userId,
-      body.phoneNumber,
-    );
-    return {
-      success: true,
-      data: result,
-      timestamp: new Date().toISOString(),
-    };
   }
 }

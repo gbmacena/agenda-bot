@@ -6,15 +6,6 @@ const DURACAO_MAXIMA = 10 * 60;
 
 @Injectable()
 export class ValidationService implements IValidationService {
-  isValidPhoneNumber(phoneNumber: string): boolean {
-    if (!phoneNumber || typeof phoneNumber !== 'string') {
-      return false;
-    }
-
-    const phoneRegex = /^\d{10,15}$/;
-    return phoneRegex.test(phoneNumber.replace(/\D/g, ''));
-  }
-
   isValidTime(time: string): boolean {
     const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
     return timeRegex.test(time);

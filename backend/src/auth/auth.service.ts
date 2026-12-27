@@ -67,21 +67,4 @@ export class AuthService {
       user: userWithoutPassword,
     };
   }
-
-  async connectWhatsApp(userId: string, phoneNumber: string) {
-    const existingUser = await this.prisma.user.findUnique({
-      where: { whatsappNumber: phoneNumber },
-    });
-
-    if (existingUser && existingUser.id !== userId) {
-      throw new BadRequestException('Número já está conectado a outra conta');
-    }
-
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { whatsappNumber: phoneNumber },
-    });
-
-    return { success: true, message: 'WhatsApp conectado com sucesso' };
-  }
 }

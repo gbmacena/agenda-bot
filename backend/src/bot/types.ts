@@ -2,16 +2,12 @@ export enum BotStep {
   WELCOME = 'WELCOME',
   MAIN_MENU = 'MAIN_MENU',
   REQUEST_CLIENT_NAME = 'REQUEST_CLIENT_NAME',
-  REQUEST_PHONE_NUMBER = 'REQUEST_PHONE_NUMBER',
   REQUEST_SERVICE = 'REQUEST_SERVICE',
   REQUEST_DATE = 'REQUEST_DATE',
   REQUEST_TIME = 'REQUEST_TIME',
   REQUEST_DURATION = 'REQUEST_DURATION',
   CONFIRMATION = 'CONFIRMATION',
-  VIEW_SCHEDULES_MENU = 'VIEW_SCHEDULES_MENU',
-  CANCEL_SCHEDULE_MENU = 'CANCEL_SCHEDULE_MENU',
   REQUEST_SCHEDULE_ID = 'REQUEST_SCHEDULE_ID',
-  WHATSAPP_VERIFICATION = 'WHATSAPP_VERIFICATION',
 }
 
 export interface BotResponse {
@@ -75,7 +71,6 @@ export interface IMessageProvider {
   }): string;
   getScheduleCreated(): string;
   getScheduleFailed(): string;
-  getViewSchedulesMenu(): string;
   getNoSchedulesFound(): string;
   getSchedulesList(
     schedules: Array<{
@@ -87,22 +82,9 @@ export interface IMessageProvider {
       duration: number;
     }>,
   ): string;
-  getSchedulesListWithId(
-    schedules: Array<{
-      id: string;
-      clientName: string;
-      service: string;
-      date: string;
-      time: string;
-      duration: number;
-    }>,
-  ): string;
-  getRequestScheduleId(): string;
-  getInvalidScheduleId(): string;
   getScheduleCancelled(): string;
   getScheduleNotFound(): string;
   getCancelFailed(): string;
-  getBackToMainMenu(): string;
   getGoodbye(): string;
   getErrorMessage(): string;
   getInvalidName(): string;
@@ -114,7 +96,6 @@ export interface IMessageProvider {
 }
 
 export interface IValidationService {
-  isValidPhoneNumber(phoneNumber: string): boolean;
   isValidTime(time: string): boolean;
   isBusinessHours(time: string): boolean;
   isValidDate(date: string): boolean;

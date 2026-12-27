@@ -88,13 +88,6 @@ Digite 1 para confirmar ou 2 para cancelar:`,
 
   SCHEDULE_FAILED: `❌ Erro ao criar agendamento. Tente novamente.`,
 
-  VIEW_SCHEDULES_MENU: `📋 Ver agendamentos
-
-1️⃣ 📅 Ver todos os meus agendamentos
-0️⃣ 🔙 Voltar ao menu principal
-
-Digite o número da opção:`,
-
   NO_SCHEDULES_FOUND: `Você não tem agendamentos futuros.`,
 
   SCHEDULES_LIST: (
@@ -121,45 +114,11 @@ Digite o número da opção:`,
     return `📋 Seus próximos agendamentos:\n\n${list}`;
   },
 
-  SCHEDULES_LIST_WITH_ID: (
-    schedules: Array<{
-      id: string;
-      clientName: string;
-      service: string;
-      date: string;
-      time: string;
-      duration: number;
-    }>,
-  ) => {
-    if (schedules.length === 0) {
-      return MESSAGES.NO_SCHEDULES_FOUND;
-    }
-
-    const list = schedules
-      .map(
-        (schedule) =>
-          `🆔 ${schedule.id}\n📅 ${schedule.date} ${schedule.time}\n👤 ${schedule.clientName}\n✂️ ${schedule.service}`,
-      )
-      .join('\n\n');
-
-    return `📋 Seus próximos agendamentos:\n\n${list}`;
-  },
-
-  REQUEST_SCHEDULE_ID: `❌ Cancelar agendamento
-
-Digite o ID do agendamento que deseja cancelar:
-
-💡 Digite "CANCELAR" para voltar ao menu.`,
-
-  INVALID_SCHEDULE_ID: `❌ ID inválido. Digite apenas números ou "CANCELAR" para voltar.`,
-
   SCHEDULE_CANCELLED: `✅ Agendamento cancelado com sucesso!`,
 
   SCHEDULE_NOT_FOUND: `❌ Agendamento não encontrado ou você não tem permissão para cancelá-lo.`,
 
   CANCEL_FAILED: `❌ Erro ao cancelar agendamento. Tente novamente.`,
-
-  BACK_TO_MAIN_MENU: `\n\nDigite qualquer mensagem para voltar ao menu principal.`,
 
   GOODBYE: `👋 Até logo! Obrigado por usar nosso sistema.`,
 
