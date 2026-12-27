@@ -370,6 +370,10 @@
   display: none;
 }
 
+.juntos time {
+  letter-spacing: -0.04em;
+}
+
 .juntos-nomes {
   display: flex;
   flex-flow: column wrap;
@@ -634,6 +638,14 @@
 }
 
 @media (max-width: 1100px) {
+  .navegador {
+    column-gap: 1rem;
+  }
+
+  .navegador-titulo {
+    font-size: 1.75rem;
+  }
+
   .folha {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;

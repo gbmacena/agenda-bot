@@ -13,7 +13,7 @@ export function useSchedules() {
   const buscando = useRef(false);
 
   const loadSchedules = useCallback(async (emSilencio = false) => {
-    if (buscando.current) return;
+    if (emSilencio && buscando.current) return;
     buscando.current = true;
     try {
       const response = await apiClient.getSchedules();
