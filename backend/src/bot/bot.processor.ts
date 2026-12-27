@@ -23,6 +23,14 @@ export class BotProcessor implements IBotProcessor {
     message: string,
   ): Promise<BotResponse> {
     try {
+      if (message.trim().toUpperCase() === 'CANCELAR') {
+        session.tempData = {};
+        return this.createResponse(
+          BotStep.MAIN_MENU,
+          this.messageProvider.getMainMenu(),
+        );
+      }
+
       switch (session.step) {
         case BotStep.WELCOME:
           return this.handleWelcome();
@@ -151,14 +159,6 @@ export class BotProcessor implements IBotProcessor {
   ): BotResponse {
     const name = message.trim();
 
-    if (name.toUpperCase() === 'CANCELAR') {
-      session.tempData = {};
-      return this.createResponse(
-        BotStep.MAIN_MENU,
-        this.messageProvider.getMainMenu(),
-      );
-    }
-
     if (!this.validationService.isValidName(name)) {
       return this.createResponse(
         BotStep.REQUEST_CLIENT_NAME,
@@ -176,14 +176,6 @@ export class BotProcessor implements IBotProcessor {
   private handleService(session: BotSessionData, message: string): BotResponse {
     const service = message.trim();
 
-    if (service.toUpperCase() === 'CANCELAR') {
-      session.tempData = {};
-      return this.createResponse(
-        BotStep.MAIN_MENU,
-        this.messageProvider.getMainMenu(),
-      );
-    }
-
     if (!this.validationService.isValidService(service)) {
       return this.createResponse(
         BotStep.REQUEST_SERVICE,
@@ -200,14 +192,6 @@ export class BotProcessor implements IBotProcessor {
 
   private handleDate(session: BotSessionData, message: string): BotResponse {
     const date = message.trim();
-
-    if (date.toUpperCase() === 'CANCELAR') {
-      session.tempData = {};
-      return this.createResponse(
-        BotStep.MAIN_MENU,
-        this.messageProvider.getMainMenu(),
-      );
-    }
 
     if (!this.validationService.isValidDate(date)) {
       return this.createResponse(
@@ -344,15 +328,6 @@ export class BotProcessor implements IBotProcessor {
     session: BotSessionData,
     message: string,
   ): Promise<BotResponse> {
-    const trimmed = message.trim().toUpperCase();
-
-    if (trimmed === 'CANCELAR') {
-      return this.createResponse(
-        BotStep.MAIN_MENU,
-        this.messageProvider.getMainMenu(),
-      );
-    }
-
     const schedules = session.tempData.schedulesToCancel;
     if (!schedules || schedules.length === 0) {
       return this.createResponse(
