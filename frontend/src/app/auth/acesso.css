@@ -1,0 +1,267 @@
+/* Conversa no laranja, formulário no papel. O balão do título atravessa os dois. */
+.acesso {
+  --margem: clamp(1.5rem, 4vw, 4rem);
+  --folga: clamp(2rem, 6vw, 6rem);
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  grid-template-rows: 100px 200px 1fr;
+  min-height: 100dvh;
+  background: linear-gradient(
+    to right,
+    var(--conversa) 0 calc(100% * 0.8 / 1.8),
+    var(--papel) calc(100% * 0.8 / 1.8)
+  );
+}
+
+.acesso-topo {
+  padding: 1.5rem var(--margem) 0;
+}
+
+.acesso-conversa {
+  display: grid;
+  grid-row: 1 / 3;
+  grid-column: 1;
+  align-content: end;
+  gap: 0.5rem;
+  padding: 84px 5.5rem 0 var(--margem);
+}
+
+.acesso-topo {
+  z-index: 1;
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: start;
+}
+
+.acesso-conversa li {
+  width: fit-content;
+  max-width: 24rem;
+  padding: 0.65rem 1rem;
+  border-radius: 20px 20px 20px 4px;
+  background: var(--papel);
+  color: var(--tinta);
+  line-height: 1.3;
+}
+
+.acesso-conversa [data-de="voce"] {
+  justify-self: end;
+  border-radius: 20px 20px 4px 20px;
+  background: var(--enviado);
+  color: var(--sobre-enviado);
+  font-size: 1.1875rem;
+  font-weight: 800;
+}
+
+.acesso-titulo {
+  position: relative;
+  display: flex;
+  grid-row: 2;
+  grid-column: 2;
+  flex-direction: column;
+  align-self: end;
+  justify-content: end;
+  width: min(32rem + 4rem, 100% - var(--folga) + 4rem);
+  min-height: 172px;
+  margin-left: -4rem;
+  padding: 1rem 2rem 1.25rem calc(4rem + var(--folga) - 1.5rem);
+  border-radius: 38px 38px 38px 0;
+  background: var(--enviado);
+  color: var(--sobre-enviado);
+  font-size: 1.1875rem;
+}
+
+.acesso-titulo::before {
+  position: absolute;
+  bottom: 0;
+  left: -26px;
+  width: 27px;
+  height: 34px;
+  background: inherit;
+  clip-path: path("M27 0V34H0C16 30 27 20 27 0Z");
+  content: "";
+}
+
+.acesso h1 {
+  padding-bottom: 0.4rem;
+  font-size: clamp(3rem, 5vw, 4.5rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.acesso-recado {
+  grid-row: 3;
+  grid-column: 1;
+  align-self: end;
+  padding: 2rem 5.5rem 3rem var(--margem);
+  font-size: clamp(1.75rem, 2.9vw, 2.75rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.acesso-recado strong {
+  display: block;
+  padding-top: 0.5rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.acesso-recado strong[data-vazio="true"] {
+  font-weight: 500;
+}
+
+.acesso-papel {
+  --foco: var(--tinta);
+  display: grid;
+  grid-row: 3;
+  grid-column: 2;
+  align-content: start;
+  gap: 1.5rem;
+  width: min(32rem + var(--folga), 100%);
+  padding: 2.25rem 0 3rem var(--folga);
+  color: var(--tinta);
+}
+
+.ficha-acesso {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.ficha-dupla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.ficha-acesso [data-slot="form-item"] {
+  gap: 0.4rem;
+  align-content: start;
+}
+
+.ficha-acesso [data-slot="form-label"] {
+  color: var(--tinta);
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.ficha-acesso input {
+  height: 54px;
+  padding: 0 1.1rem;
+  border: 2px solid var(--campo);
+  border-radius: 20px 20px 4px 20px;
+  background: var(--papel);
+  box-shadow: none;
+  font-size: 1.125rem;
+}
+
+.ficha-acesso input:focus-visible {
+  border-color: var(--enviado);
+  outline: 3px solid var(--enviado);
+  outline-offset: 0;
+}
+
+.ficha-acesso input[aria-invalid="true"] {
+  border-color: var(--erro);
+}
+
+.ficha-acesso input[type="password"],
+.ficha-acesso .relative input {
+  padding-right: 3.5rem;
+}
+
+.ficha-acesso .relative button {
+  width: 52px;
+  border-radius: 18px;
+}
+
+.ficha-acesso .relative button svg {
+  width: 22px;
+  height: 22px;
+  color: var(--tinta-suave);
+}
+
+.ficha-acesso [data-slot="form-description"] {
+  font-size: 1rem;
+}
+
+.ficha-acesso [data-slot="form-message"],
+.falha {
+  color: var(--erro);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ficha-acesso .botao {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.ficha-acesso .botao[aria-disabled="true"] {
+  background: var(--enviado-forte);
+  cursor: progress;
+}
+
+@media (max-width: 760px) {
+  .acesso {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    background: var(--conversa);
+  }
+
+  .acesso-topo,
+  .acesso-conversa,
+  .acesso-titulo,
+  .acesso-papel {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .acesso-topo {
+    padding: 0.75rem 1rem 0;
+  }
+
+  .acesso-topo .logo {
+    font-size: 1.3rem;
+  }
+
+  /* No celular fica só a última fala, para o formulário aparecer logo */
+  .acesso-conversa {
+    padding: 0.5rem 1rem 0.75rem;
+  }
+
+  .acesso-conversa li:not(:last-child),
+  .acesso-recado {
+    display: none;
+  }
+
+  .acesso-titulo {
+    z-index: 1;
+    width: auto;
+    min-height: 0;
+    margin: 0 1rem -1.75rem 2.5rem;
+    padding: 0.8rem 1.25rem 0.9rem;
+    border-radius: 28px 28px 28px 0;
+    font-size: 1.0625rem;
+  }
+
+  .acesso h1 {
+    padding-bottom: 0.2rem;
+    font-size: 2.5rem;
+  }
+
+  .acesso-papel {
+    width: 100%;
+    padding: 3.25rem 1rem 2.5rem;
+    border-radius: 28px 28px 0 0;
+    background: var(--papel);
+  }
+}
+
+@media (max-width: 1100px) {
+  .ficha-dupla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
