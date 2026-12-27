@@ -133,12 +133,6 @@ export class BotProcessor implements IBotProcessor {
         }
       }
 
-      case '4':
-        return this.createResponse(
-          BotStep.MAIN_MENU,
-          'Funcionalidade em desenvolvimento.',
-        );
-
       case '0':
         return this.createResponse(
           BotStep.WELCOME,

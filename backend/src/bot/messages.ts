@@ -15,7 +15,6 @@ Escolha uma opção:
 1️⃣ 📅 Agendar horário
 2️⃣ 📋 Ver meus agendamentos
 3️⃣ ❌ Cancelar agendamento
-4️⃣ 📅 Ver horários disponíveis
 
 Digite o número da opção:`,
 
