@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { IValidationService } from './types';
 
+const DURACAO_MAXIMA = 10 * 60;
+
 @Injectable()
 export class ValidationService implements IValidationService {
   isValidPhoneNumber(phoneNumber: string): boolean {
@@ -51,32 +53,17 @@ export class ValidationService implements IValidationService {
     return service.length >= 2 && service.length <= 200;
   }
 
+  /** Aceita 30, 30m, 30 minutos, 1h, 2 horas e 1h30. O resto é recusado. */
   parseDuration(input: string): number | null {
-    if (!input || typeof input !== 'string') {
-      return null;
-    }
+    const partes = input
+      .trim()
+      .toLowerCase()
+      .match(
+        /^(?:(\d{1,2})\s*(?:h|hora|horas)\s*)?(?:(\d{1,3})\s*(?:m|min|minuto|minutos)?)?$/,
+      );
+    if (!partes) return null;
 
-    const trimmed = input.trim().toLowerCase();
-
-    if (trimmed.endsWith('h')) {
-      const hours = parseInt(trimmed.replace('h', ''));
-      if (!isNaN(hours) && hours > 0) {
-        return hours * 60;
-      }
-    }
-
-    if (trimmed.endsWith('m') || trimmed.endsWith('min')) {
-      const minutes = parseInt(trimmed.replace(/m(in)?$/, ''));
-      if (!isNaN(minutes) && minutes > 0) {
-        return minutes;
-      }
-    }
-
-    const minutes = parseInt(trimmed);
-    if (!isNaN(minutes) && minutes > 0) {
-      return minutes;
-    }
-
-    return null;
+    const minutos = Number(partes[1] ?? 0) * 60 + Number(partes[2] ?? 0);
+    return minutos > 0 && minutos <= DURACAO_MAXIMA ? minutos : null;
   }
 }

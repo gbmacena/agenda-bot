@@ -56,12 +56,12 @@ Horário comercial: 08:00 às 18:00
   REQUEST_DURATION: `Horário confirmado! ⏱️
 
 Quanto tempo vai durar o atendimento?
-• Digite em minutos (ex: 30, 30m) ou horas (ex: 1h, 2h)
+• Digite em minutos (ex: 30, 30m) ou horas (ex: 1h, 1h30)
 • Exemplo: 45 ou 1h
 
 💡 Digite "CANCELAR" a qualquer momento para voltar ao menu.`,
 
-  INVALID_DURATION: `❌ Duração inválida. Digite em minutos (ex: 30, 30m) ou horas (ex: 1h, 2h).`,
+  INVALID_DURATION: `❌ Duração inválida. Digite em minutos (ex: 30, 30m) ou horas (ex: 1h, 1h30), até 10h.`,
 
   CONFIRMATION: (data: {
     clientName: string;
