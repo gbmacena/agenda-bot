@@ -5,32 +5,32 @@ import type { CSSProperties } from "react";
  * A conversa é o fundo, a agenda é o papel, e o que foi enviado vira horário.
  */
 export const paleta = {
-  conversa: "#ffc2cf",
-  "sobre-conversa": "#4a0a22",
-  "conversa-realce": "#ffe3e9",
+  conversa: "#ff9f45",
+  "sobre-conversa": "#06302a",
+  "conversa-realce": "#ffbd7d",
 
   papel: "#ffffff",
-  tinta: "#4a0a22",
-  "tinta-suave": "#84405a",
-  linha: "#f3ccd5",
+  tinta: "#06302a",
+  "tinta-suave": "#48645f",
+  linha: "#f3d9bf",
   hoje: "#0b6b47",
 
   enviado: "#0b6b47",
   "sobre-enviado": "#ffffff",
   "enviado-forte": "#07553a",
 
-  recebido: "#ffc2cf",
-  "recebido-claro": "#ffe3e9",
+  recebido: "#ffc68f",
+  "recebido-claro": "#ffe8d1",
 
-  marcado: "#4a0a22",
+  marcado: "#06302a",
   "sobre-marcado": "#ffffff",
 
-  contraste: "#4a0a22",
+  contraste: "#06302a",
   "sobre-contraste": "#ffffff",
-  recusado: "#ffc2cf",
+  recusado: "#ff9f45",
 
-  campo: "#b06a80",
-  erro: "#b3152b",
+  campo: "#a06a35",
+  erro: "#a81c1c",
 };
 
 /** As mesmas cores como variáveis de CSS: `--conversa`, `--papel` e assim por diante. */
