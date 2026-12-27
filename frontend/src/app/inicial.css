@@ -351,14 +351,34 @@
     padding: 2.5rem var(--margem) 2.5rem;
   }
 
+  /* A última resposta termina na mesma altura do balão marcado */
   .conversa {
-    padding: 0 5rem 3rem var(--margem);
+    padding: 0 5rem 227px var(--margem);
+  }
+
+  .tarde-balao.novo {
+    padding-block: 0.8rem 0.9rem;
+  }
+
+  .tarde-balao.novo b {
+    font-size: 4rem;
   }
 
   .tarde {
     grid-column: 2;
     grid-row: 3;
     border-radius: 28px 0 0 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .semana {
+    padding-inline: 0;
+  }
+
+  .semana > h2,
+  .semana > p {
+    padding-inline: var(--margem);
   }
 }
 
@@ -452,15 +472,6 @@
   .semana,
   .comecar {
     padding-block: 4rem;
-  }
-
-  .semana {
-    padding-inline: 0;
-  }
-
-  .semana > h2,
-  .semana > p {
-    padding-inline: var(--margem);
   }
 
   .choque {

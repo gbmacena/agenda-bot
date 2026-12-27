@@ -123,8 +123,9 @@
   grid-column: 2;
   align-content: start;
   gap: 1.5rem;
-  width: min(32rem + var(--folga), 100%);
-  padding: 2.25rem 0 3rem var(--folga);
+  width: min(32rem + var(--folga) + var(--margem), 100%);
+  padding: 2.25rem var(--margem) 3rem var(--folga);
+  background: var(--papel);
   color: var(--tinta);
 }
 

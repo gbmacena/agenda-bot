@@ -40,7 +40,7 @@ interface BalaoProps {
   faixa: number;
   faixas: number;
   primeira: number;
-  onOpen: () => void;
+  onOpen: (balao: HTMLElement) => void;
 }
 
 /** O atendimento é um balão de conversa com a altura da sua duração. */
@@ -73,7 +73,7 @@ function Balao({ s, faixa, faixas, primeira, onOpen }: BalaoProps) {
     >
       <button
         type="button"
-        onClick={onOpen}
+        onClick={(e) => onOpen(e.currentTarget)}
         aria-haspopup="dialog"
         aria-label={[
           `${s.startTime} às ${hora(fim)}`,
@@ -127,9 +127,11 @@ export function CalendarView({
   onOpenDay,
   getSchedulesForDate,
 }: CalendarViewProps) {
-  const [aberto, setAberto] = useState<{ s: Schedule; hoje: boolean } | null>(
-    null,
-  );
+  const [aberto, setAberto] = useState<{
+    s: Schedule;
+    hoje: boolean;
+    balao: HTMLElement;
+  } | null>(null);
 
   if (viewMode === "month") {
     const vazio = monthDays.every(
@@ -194,7 +196,7 @@ export function CalendarView({
   const semanaVazia = listas.every((l) => l.length === 0);
 
   const escolher = (d: Date) => {
-    const celular = window.matchMedia("(max-width: 760px)").matches;
+    const celular = window.matchMedia("(max-width: 900px)").matches;
     if (celular || !onOpenDay) onPickDate(d);
     else onOpenDay(d);
   };
@@ -247,7 +249,9 @@ export function CalendarView({
                     faixa={faixa}
                     faixas={faixas}
                     primeira={horas[0]}
-                    onOpen={() => setAberto({ s, hoje: mesmoDia(d, today) })}
+                    onOpen={(balao) =>
+                      setAberto({ s, hoje: mesmoDia(d, today), balao })
+                    }
                   />
                 ))}
               </ul>
@@ -264,6 +268,7 @@ export function CalendarView({
       <ScheduleDetails
         schedule={aberto?.s ?? null}
         hoje={!!aberto?.hoje}
+        voltarPara={aberto?.balao}
         onClose={() => setAberto(null)}
       />
     </section>

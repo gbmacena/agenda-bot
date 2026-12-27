@@ -90,6 +90,10 @@ body {
   letter-spacing: -0.03em;
 }
 
+a:has(> .logo) {
+  display: inline-flex;
+}
+
 .logo svg {
   width: 1.55em;
   height: 1.55em;

@@ -15,7 +15,11 @@ const titulo = "AgendaBot: marque seus horários pelo WhatsApp";
 const descricao =
   "Mande uma mensagem no WhatsApp, responda cinco perguntas e o horário entra na sua agenda.";
 
+const endereco = process.env.NEXT_PUBLIC_SITE_URL;
+
 export const metadata: Metadata = {
+  // Base do link da imagem de compartilhamento. Na Vercel, o Next já descobre sozinho.
+  metadataBase: endereco ? new URL(endereco) : undefined,
   title: { default: titulo, template: "%s | AgendaBot" },
   description: descricao,
   openGraph: {

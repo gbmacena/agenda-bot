@@ -18,6 +18,8 @@ import {
 interface ScheduleDetailsProps {
   schedule: Schedule | null;
   hoje: boolean;
+  /** Balão que abriu os detalhes: recebe o foco de volta ao fechar. */
+  voltarPara?: HTMLElement;
   onClose: () => void;
 }
 
@@ -25,6 +27,7 @@ interface ScheduleDetailsProps {
 export function ScheduleDetails({
   schedule: s,
   hoje,
+  voltarPara,
   onClose,
 }: ScheduleDetailsProps) {
   if (!s) return null;
@@ -36,6 +39,10 @@ export function ScheduleDetails({
         data-hoje={hoje}
         data-cancelado={cancelado(s)}
         showCloseButton={false}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          voltarPara?.focus();
+        }}
       >
         <p className="ficha-hora">{s.startTime}</p>
         <DialogTitle className="ficha-nome">{s.clientName}</DialogTitle>
