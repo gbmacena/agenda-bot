@@ -64,7 +64,7 @@ Quem conversa com o bot é o dono da agenda, pelo número cadastrado na conta.
 O bot não toca no banco. Ele recebe a mensagem do WhatsApp e repassa para a API, que guarda em que etapa a conversa está e devolve a resposta. O painel lê a mesma API.
 
 - A API só aceita mensagens do bot com a chave `BOT_API_KEY`, igual nos dois lados.
-- Conferir se o horário está livre e gravar acontecem na mesma transação serializável. Dois pedidos juntos não marcam o mesmo horário.
+- Conferir se o horário está livre e gravar acontecem na mesma transação, com a agenda do dono travada. Dois pedidos juntos não marcam o mesmo horário.
 - Cancelar muda o status para `CANCELADO` e libera o horário, sem apagar o registro.
 - Login e cadastro aceitam até 10 tentativas por minuto de cada IP.
 

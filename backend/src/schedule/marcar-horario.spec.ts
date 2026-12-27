@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { marcarHorario } from './marcar-horario';
 
@@ -10,36 +9,26 @@ describe('marcarHorario', () => {
     endTime: '11:00',
     clientName: 'Ana',
   };
-  const disputa = new Prisma.PrismaClientKnownRequestError('disputa', {
-    code: 'P2034',
-    clientVersion: '6',
-  });
-  const comTransacao = ($transaction: jest.Mock) =>
-    ({ $transaction }) as unknown as PrismaService;
 
-  it('confere de novo quando outro pedido gravou no meio', async () => {
-    const transacao = jest
-      .fn()
-      .mockRejectedValueOnce(disputa)
-      .mockResolvedValue(null);
+  it('trava a agenda do dono antes de conferir e só então grava', async () => {
+    const passos: string[] = [];
+    const passo = (nome: string, valor: unknown) =>
+      jest.fn(() => {
+        passos.push(nome);
+        return Promise.resolve(valor);
+      });
+    const tx = {
+      $queryRaw: passo('trava', []),
+      schedule: {
+        findFirst: passo('confere', null),
+        create: passo('grava', horario),
+      },
+    };
+    const prisma = {
+      $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+    } as unknown as PrismaService;
 
-    await expect(
-      marcarHorario(comTransacao(transacao), horario),
-    ).resolves.toBeNull();
-    expect(transacao).toHaveBeenCalledTimes(2);
-  });
-
-  it('desiste depois de cinco disputas e não repete outros erros', async () => {
-    const sempre = jest.fn().mockRejectedValue(disputa);
-    await expect(marcarHorario(comTransacao(sempre), horario)).rejects.toBe(
-      disputa,
-    );
-    expect(sempre).toHaveBeenCalledTimes(5);
-
-    const fora = jest.fn().mockRejectedValue(new Error('banco fora'));
-    await expect(marcarHorario(comTransacao(fora), horario)).rejects.toThrow(
-      'banco fora',
-    );
-    expect(fora).toHaveBeenCalledTimes(1);
+    await expect(marcarHorario(prisma, horario)).resolves.toEqual(horario);
+    expect(passos).toEqual(['trava', 'confere', 'grava']);
   });
 });
