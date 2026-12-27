@@ -46,6 +46,11 @@ export class ValidationService implements IValidationService {
     return jaPassou(diaISO(date), time);
   }
 
+  endsSameDay(time: string, duration: number): boolean {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes + duration < 24 * 60;
+  }
+
   isValidName(name: string): boolean {
     return name.length >= 2 && name.length <= 100;
   }

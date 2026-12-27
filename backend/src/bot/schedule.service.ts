@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { agoraNoBrasil, diaISO, meiaNoiteUTC } from '../common/datas';
+import { marcarHorario } from '../schedule/marcar-horario';
 import { IScheduleService } from './types';
 
 @Injectable()
@@ -14,7 +15,7 @@ export class ScheduleService implements IScheduleService {
     date: string;
     time: string;
     duration: number;
-  }): Promise<{ success: boolean; scheduleId?: number; error?: string }> {
+  }): Promise<{ success: boolean; error?: string }> {
     try {
       const user = await this.findUserByPhoneNumber(data.phoneNumber);
 
@@ -22,29 +23,20 @@ export class ScheduleService implements IScheduleService {
         return { success: false, error: 'USER_NOT_FOUND' };
       }
 
-      const conflict = await this.checkScheduleConflict(
-        user.id,
-        data.date,
-        data.time,
-        data.duration,
-      );
-      if (conflict) {
+      const schedule = await marcarHorario(this.prisma, {
+        userId: user.id,
+        clientName: data.clientName,
+        service: data.service,
+        date: meiaNoiteUTC(diaISO(data.date)),
+        startTime: data.time,
+        endTime: this.addDuration(data.time, data.duration),
+        duration: data.duration,
+      });
+      if (!schedule) {
         return { success: false, error: 'SCHEDULE_CONFLICT' };
       }
 
-      const schedule = await this.prisma.schedule.create({
-        data: {
-          userId: user.id,
-          clientName: data.clientName,
-          service: data.service,
-          date: meiaNoiteUTC(diaISO(data.date)),
-          startTime: data.time,
-          endTime: this.addDuration(data.time, data.duration),
-          duration: data.duration,
-        },
-      });
-
-      return { success: true, scheduleId: parseInt(schedule.id) };
+      return { success: true };
     } catch (error) {
       console.error('Erro ao criar agendamento:', error);
       return { success: false, error: 'DATABASE_ERROR' };
@@ -131,45 +123,6 @@ export class ScheduleService implements IScheduleService {
     } catch (error) {
       console.error('Erro ao cancelar agendamento:', error);
       return { success: false, error: 'DATABASE_ERROR' };
-    }
-  }
-
-  private async checkScheduleConflict(
-    userId: string,
-    date: string,
-    time: string,
-    duration: number,
-  ): Promise<boolean> {
-    try {
-      const scheduleDate = meiaNoiteUTC(diaISO(date));
-      const [startHour, startMinute] = time.split(':').map(Number);
-      const startTime = startHour * 60 + startMinute;
-      const endTime = startTime + duration;
-
-      const schedules = await this.prisma.schedule.findMany({
-        where: {
-          userId,
-          date: scheduleDate,
-          status: 'AGENDADO',
-        },
-      });
-
-      for (const schedule of schedules) {
-        const [schedHour, schedMinute] = schedule.startTime
-          .split(':')
-          .map(Number);
-        const schedStart = schedHour * 60 + schedMinute;
-        const schedEnd = schedStart + (schedule.duration || 0);
-
-        if (startTime < schedEnd && endTime > schedStart) {
-          return true;
-        }
-      }
-
-      return false;
-    } catch (error) {
-      console.error('Erro ao verificar conflito:', error);
-      return false;
     }
   }
 

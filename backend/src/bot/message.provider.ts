@@ -48,6 +48,10 @@ export class MessageProvider implements IMessageProvider {
     return MESSAGES.INVALID_DURATION;
   }
 
+  getDurationTooLong(): string {
+    return MESSAGES.DURATION_TOO_LONG;
+  }
+
   getConfirmationMessage(data: {
     clientName: string;
     phoneNumber: string;

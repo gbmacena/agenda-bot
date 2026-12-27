@@ -62,6 +62,8 @@ Quanto tempo vai durar o atendimento?
 
   INVALID_DURATION: `❌ Duração inválida. Digite em minutos (ex: 30, 30m) ou horas (ex: 1h, 1h30), até 10h.`,
 
+  DURATION_TOO_LONG: `❌ O atendimento precisa terminar no mesmo dia. Digite uma duração menor.`,
+
   CONFIRMATION: (data: {
     clientName: string;
     phoneNumber: string;

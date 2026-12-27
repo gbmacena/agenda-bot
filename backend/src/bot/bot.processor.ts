@@ -252,6 +252,15 @@ export class BotProcessor implements IBotProcessor {
       );
     }
 
+    if (
+      !this.validationService.endsSameDay(session.tempData.time ?? '', duration)
+    ) {
+      return this.createResponse(
+        BotStep.REQUEST_DURATION,
+        this.messageProvider.getDurationTooLong(),
+      );
+    }
+
     session.tempData = { ...session.tempData, duration };
 
     const tempData = session.tempData as ScheduleData;

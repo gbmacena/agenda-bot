@@ -64,6 +64,7 @@ export interface IMessageProvider {
   getInvalidTime(): string;
   getRequestDuration(): string;
   getInvalidDuration(): string;
+  getDurationTooLong(): string;
   getConfirmationMessage(data: {
     clientName: string;
     phoneNumber: string;
@@ -119,6 +120,7 @@ export interface IValidationService {
   isValidDate(date: string): boolean;
   isFutureDate(date: string): boolean;
   isPastTime(date: string, time: string): boolean;
+  endsSameDay(time: string, duration: number): boolean;
   isValidName(name: string): boolean;
   isValidService(service: string): boolean;
   parseDuration(input: string): number | null;
@@ -132,7 +134,7 @@ export interface IScheduleService {
     date: string;
     time: string;
     duration: number;
-  }): Promise<{ success: boolean; scheduleId?: number; error?: string }>;
+  }): Promise<{ success: boolean; error?: string }>;
   getSchedulesByPhone(phoneNumber: string): Promise<
     Array<{
       id: string;
