@@ -41,11 +41,12 @@ export interface Schedule {
   id: string;
   userId: string;
   clientName: string;
-  service: string;
+  service: string | null;
   date: string;
   startTime: string;
   endTime: string;
-  duration: number;
+  duration: number | null;
+  status?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -69,13 +70,4 @@ export type ViewMode = "day" | "week" | "month";
 export interface CalendarDay {
   date: Date;
   isCurrentMonth: boolean;
-}
-
-export interface ScheduleFilters {
-  status?: string;
-  service?: string;
-  dateRange?: {
-    start: Date;
-    end: Date;
-  };
 }

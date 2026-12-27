@@ -16,6 +16,8 @@ class ApiClient {
   constructor() {
     this.client = axios.create({
       baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000",
+      // A hospedagem gratuita pode levar mais de 40 s para acordar
+      timeout: 60_000,
       headers: {
         "Content-Type": "application/json",
       },
@@ -36,7 +38,7 @@ class ApiClient {
           const token = localStorage.getItem("token");
           if (token && !window.location.pathname.includes("/auth/login")) {
             localStorage.removeItem("token");
-            window.location.href = "/auth/login";
+            window.location.href = "/auth/login?sessao=vencida";
           }
         }
         return Promise.reject(error);

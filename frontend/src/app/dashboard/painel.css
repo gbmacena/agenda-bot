@@ -1,0 +1,868 @@
+/* O laranja fica só no alto. A agenda é uma folha branca que vai até o fim da tela. */
+.painel {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+
+.painel-espera {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+}
+
+.painel-topo {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1rem 2rem;
+}
+
+.painel-dono {
+  min-width: 0;
+  flex: 1;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.painel-sair {
+  min-height: 44px;
+  padding: 0 0.5rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.painel-corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.folha {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 1.25rem;
+  padding: 0.5rem 2rem 3rem 1rem;
+  border-radius: 32px 32px 0 0;
+  background: var(--papel);
+}
+
+.painel-lado {
+  padding-top: 1.1rem;
+}
+
+/* Espera e erro: a mesma folha pautada, sem horário nenhum */
+.espera {
+  grid-column: 1 / 3;
+  min-height: 60vh;
+  margin: 3.4rem 0 0 1rem;
+  padding: 1.5rem;
+  background: repeating-linear-gradient(
+    var(--linha) 0 2px,
+    transparent 2px 84px
+  );
+}
+
+/* Navegação */
+.navegador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0 2rem 1.25rem;
+}
+
+.navegador-titulo {
+  margin-right: auto;
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.navegador-titulo::first-letter {
+  text-transform: uppercase;
+}
+
+.modos,
+.passos {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.modos button,
+.passos button {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0 1rem;
+  border-radius: 22px;
+  font-weight: 800;
+}
+
+.passos button:not(:nth-child(2)) {
+  padding: 0;
+}
+
+.modos button:hover,
+.passos button:hover {
+  background: var(--conversa-realce);
+}
+
+.modos button[aria-pressed="true"] {
+  background: var(--marcado);
+  color: var(--sobre-marcado);
+  border-bottom-right-radius: 4px;
+}
+
+/* Grade */
+.grade {
+  --alto: 5.25rem;
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--papel);
+  padding: 0 0.75rem 1rem 0;
+}
+
+.dias {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.dias button {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 1rem 0.5rem 0.9rem;
+  color: var(--tinta-suave);
+}
+
+.dias button > * {
+  pointer-events: none;
+}
+
+.dias button[data-abre="false"] {
+  cursor: default;
+}
+
+.dias button[data-abre="true"]:hover {
+  border-radius: 16px 16px 16px 0;
+  background: var(--recebido-claro);
+}
+
+.dias b {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--tinta);
+}
+
+.dias i {
+  display: none;
+}
+
+.dias [data-hoje="true"],
+.dias [data-hoje="true"] b {
+  color: var(--hoje);
+}
+
+.horas {
+  grid-column: 1;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: right;
+  color: var(--tinta-suave);
+}
+
+.horas li {
+  height: var(--alto);
+  padding-right: 0.75rem;
+  line-height: 1;
+}
+
+.horas li:not(:first-child) {
+  transform: translateY(-0.45em);
+}
+
+.colunas {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: repeating-linear-gradient(
+    var(--linha) 0 2px,
+    transparent 2px var(--alto)
+  );
+  height: calc(var(--alto) * var(--horas));
+}
+
+[data-dias="1"] .colunas {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.grade[data-dias="1"] {
+  --alto: 5.75rem;
+  padding-top: 1.25rem;
+}
+
+.coluna {
+  position: relative;
+}
+
+.balao {
+  --largura: calc((100% - 14px) / var(--faixas));
+  position: absolute;
+  top: calc(var(--de) * var(--alto) + 3px);
+  left: calc(9px + var(--faixa) * var(--largura));
+  width: calc(var(--largura) - (var(--faixas) - 1) * 4px);
+  height: calc(var(--dura) * var(--alto) - 4px);
+  --fundo: var(--recebido);
+  --fundo-forte: var(--conversa-realce);
+}
+
+.balao button {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  padding: 0.25rem 0.25rem 0.25rem 0.5rem;
+  overflow: hidden;
+  border-radius: 16px 16px 16px 0;
+  background: var(--fundo);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.balao button:hover,
+.balao:has(button:hover)::before {
+  background: var(--fundo-forte);
+}
+
+.balao button:focus-visible {
+  outline-offset: 2px;
+}
+
+.balao:focus-within {
+  z-index: 1;
+}
+
+/* O rabinho do balão, encostado na linha em que o atendimento termina */
+.balao::before {
+  position: absolute;
+  bottom: 0;
+  left: -8px;
+  width: 9px;
+  height: 12px;
+  background: var(--fundo);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  content: "";
+}
+
+.coluna[data-hoje="true"] .balao {
+  --fundo: var(--enviado);
+  --fundo-forte: var(--enviado-forte);
+  color: var(--sobre-enviado);
+}
+
+.balao[data-cancelado="true"][data-cancelado="true"] {
+  --fundo: var(--papel);
+  --fundo-forte: var(--recebido-claro);
+  color: var(--tinta-suave);
+}
+
+.balao[data-cancelado="true"] button {
+  border: 2px dashed var(--campo);
+}
+
+.balao[data-cancelado="true"]::before {
+  display: none;
+}
+
+.balao[data-cancelado="true"] strong {
+  text-decoration: line-through;
+}
+
+.balao button > * {
+  flex: none;
+  width: 100%;
+}
+
+.balao time {
+  overflow: hidden;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.balao strong,
+.balao-servico {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.balao strong {
+  font-weight: 800;
+  -webkit-line-clamp: var(--linhas-pc);
+}
+
+/* O nome tem lugar garantido. O serviço só aparece se couber inteiro: sem espaço, cai para uma segunda coluna, escondida. */
+.balao button > .balao-resto {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  column-gap: 2rem;
+  overflow: hidden;
+}
+
+.balao-resto::before {
+  width: 100%;
+  height: 0;
+  content: "";
+}
+
+.balao-servico {
+  width: 100%;
+  -webkit-line-clamp: 3;
+}
+
+.balao-dura {
+  display: none;
+}
+
+/* Até 40 minutos: hora e nome em duas linhas justas */
+.balao[data-curto="true"] button {
+  justify-content: center;
+  padding-block: 0;
+  border-radius: 12px 12px 12px 0;
+  line-height: 1.12;
+}
+
+.balao[data-curto="true"] .balao-resto {
+  display: none;
+}
+
+/* Meia largura na semana: as duas linhas ficam para o nome */
+[data-dias="7"] .balao[data-curto="true"][data-dividido="true"] time {
+  display: none;
+}
+
+[data-dias="7"] .balao[data-curto="true"][data-dividido="true"] strong {
+  -webkit-line-clamp: 2;
+}
+
+[data-dias="7"] .balao[data-dividido="true"] button {
+  padding-inline: 0.35rem 0.1rem;
+}
+
+.balao[data-muitas="true"] {
+  display: none;
+}
+
+.juntos time {
+  letter-spacing: -0.04em;
+}
+
+.juntos-nomes {
+  display: flex;
+  flex-flow: column wrap;
+  flex: 1 1 0 !important;
+  min-height: 0;
+  column-gap: 2rem;
+  overflow: hidden;
+}
+
+.juntos-nomes span {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-dias="1"] .balao {
+  max-width: 720px;
+}
+
+[data-dias="1"] .balao button {
+  padding-inline: 1rem;
+  font-size: 1.05rem;
+}
+
+[data-dias="1"] .balao-dura {
+  display: inline;
+  font-weight: 500;
+}
+
+[data-dias="1"] .balao strong {
+  font-size: 1.25rem;
+}
+
+[data-dias="1"] .balao[data-dividido="true"] button {
+  padding-inline: 0.6rem 0.25rem;
+}
+
+.colunas > .aviso {
+  position: absolute;
+  top: calc(var(--alto) * 2 + 10px);
+  left: 1.5rem;
+}
+
+.so-celular {
+  display: none;
+}
+
+/* Lado */
+.resumo {
+  display: grid;
+  padding-bottom: 1.75rem;
+}
+
+.resumo strong {
+  font-size: 1.75rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.proximos h2 {
+  padding-bottom: 0.6rem;
+  font-size: 1.125rem;
+  font-weight: 900;
+}
+
+.proximos li {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  padding: 0.8rem 0;
+  border-top: 2px solid var(--linha);
+  line-height: 1.3;
+}
+
+.proximos time {
+  grid-row: span 3;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.proximos strong,
+.proximos span {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+}
+
+.proximos strong {
+  font-weight: 800;
+}
+
+.proximos span {
+  color: var(--tinta-suave);
+}
+
+.proximos .proximos-dia {
+  color: var(--hoje);
+  font-weight: 700;
+}
+
+.proximos-dia::first-letter,
+.ficha-dia::first-letter {
+  text-transform: uppercase;
+}
+
+/* O balão aberto */
+.ficha {
+  display: block;
+  width: min(30rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem 2rem 1.75rem;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 38px 38px 38px 4px;
+  background: var(--recebido);
+  color: var(--tinta);
+  font-size: 1.1875rem;
+  line-height: 1.4;
+}
+
+.ficha[data-hoje="true"] {
+  --foco: var(--sobre-enviado);
+  background: var(--enviado);
+  color: var(--sobre-enviado);
+}
+
+.ficha[data-cancelado="true"] {
+  --foco: var(--tinta);
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.ficha-hora {
+  font-size: 5rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.ficha-nome {
+  padding-top: 0.75rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ficha-servico {
+  padding-bottom: 1.1rem;
+  color: inherit;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+
+.ficha-dia,
+.ficha p strong {
+  display: block;
+  font-weight: 800;
+}
+
+.ficha-fechar {
+  min-height: 48px;
+  margin-top: 1.25rem;
+  padding: 0 1.5rem;
+  border-radius: 24px 24px 4px 24px;
+  background: var(--papel);
+  color: var(--tinta);
+  font-weight: 800;
+}
+
+.ficha[data-cancelado="true"] .ficha-fechar,
+.ficha-fechar:hover {
+  background: var(--recebido-claro);
+}
+
+/* Mês */
+.mes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0 0.75rem;
+  align-content: start;
+  padding: 1.1rem 0 0 1rem;
+}
+
+.mes > .aviso {
+  grid-column: 1 / 8;
+  margin-bottom: 1.5rem;
+}
+
+.mes-semana {
+  padding: 0 0.6rem 0.5rem;
+  color: var(--tinta-suave);
+  font-weight: 700;
+}
+
+.mes-dia {
+  position: relative;
+  min-height: 128px;
+  padding: 0.5rem 0.6rem;
+  border-top: 2px solid var(--linha);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.mes-abrir {
+  font-size: 1.375rem;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+/* O dia inteiro é clicável, sem prender o texto dentro do botão */
+.mes-abrir::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px 18px 18px 0;
+  content: "";
+}
+
+.mes-abrir:focus-visible {
+  outline: none;
+}
+
+.mes-abrir:focus-visible::after {
+  outline: 3px solid var(--foco);
+}
+
+.mes-dia:hover {
+  border-radius: 18px 18px 18px 0;
+  background: var(--recebido-claro);
+}
+
+.mes-dia[data-fora="true"] {
+  color: var(--tinta-suave);
+}
+
+.mes-dia[data-fora="true"] .mes-abrir {
+  font-weight: 500;
+}
+
+.mes-dia[data-hoje="true"] {
+  border-radius: 18px 18px 18px 0;
+  border-color: var(--enviado);
+  background: var(--enviado);
+  color: var(--sobre-enviado);
+}
+
+.mes-dia li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mes-dia time {
+  font-weight: 800;
+}
+
+.mes-conta {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .navegador {
+    column-gap: 1rem;
+  }
+
+  .navegador-titulo {
+    font-size: 1.75rem;
+  }
+
+  .folha {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .espera {
+    grid-column: 1;
+  }
+
+  .painel-lado {
+    padding-left: 1rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .painel-topo {
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .painel-topo .logo {
+    font-size: 1.25rem;
+  }
+
+  .navegador {
+    column-gap: 0;
+    padding: 0.25rem 1rem 0.9rem;
+  }
+
+  .navegador-titulo {
+    width: 100%;
+    font-size: 2rem;
+  }
+
+  .modos {
+    gap: 0;
+    margin: 0 auto 0 -0.7rem;
+  }
+
+  .passos {
+    gap: 0;
+  }
+
+  .modos button,
+  .passos button {
+    padding: 0 0.7rem;
+  }
+
+  .folha {
+    padding: 0 0 2.5rem;
+    border-radius: 28px 28px 0 0;
+  }
+
+  .espera {
+    margin: 2rem 0 0;
+    padding: 1.25rem 1rem;
+  }
+
+  .painel-lado {
+    padding-inline: 1rem;
+  }
+
+  /* 6,25 rem (100 px) por hora: meia hora fica com 46 px de toque */
+  .grade,
+  .grade[data-dias="1"] {
+    --alto: 6.25rem;
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+    border-radius: 28px 28px 0 0;
+  }
+
+  .dias {
+    grid-column: 1 / 3;
+    padding: 0.75rem 0 1rem 0.75rem;
+  }
+
+  .dias button {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 0.4rem 0;
+    border-radius: 18px;
+    font-size: min(0.875rem, 4.4vw);
+  }
+
+  /* Com letra ampliada, os sete dias continuam cabendo */
+  .dias b {
+    font-size: min(1.6rem, 6.8vw);
+  }
+
+  .dias i {
+    display: block;
+    width: 7px;
+    height: 7px;
+    margin-top: 0.2rem;
+    border-radius: 50%;
+  }
+
+  .dias i[data-cheio="true"] {
+    background: currentColor;
+  }
+
+  .dias button[data-escolhido="true"] {
+    border-radius: 18px 18px 18px 0;
+    background: var(--marcado);
+    color: var(--sobre-marcado);
+  }
+
+  .dias button[data-escolhido="true"] b {
+    color: var(--sobre-marcado);
+  }
+
+  .colunas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-dias="7"] .coluna[data-escolhido="false"] {
+    display: none;
+  }
+
+  .juntos {
+    display: none;
+  }
+
+  .balao[data-muitas="true"] {
+    display: block;
+  }
+
+  .balao button {
+    font-size: 1rem;
+  }
+
+  .balao strong {
+    -webkit-line-clamp: var(--linhas-cel);
+  }
+
+  [data-dias="1"] .balao:not([data-curto="true"]) button {
+    line-height: 1.15;
+  }
+
+  [data-dias="1"] .balao strong {
+    font-size: 1.15rem;
+  }
+
+  [data-dias="1"] .balao[data-dividido="true"] strong {
+    font-size: 1rem;
+  }
+
+  /* No celular a semana mostra um dia: meia largura ainda cabe hora e nome */
+  [data-dias="7"] .balao[data-curto="true"][data-dividido="true"] time {
+    display: block;
+  }
+
+  [data-dias="7"] .balao[data-curto="true"][data-dividido="true"] strong {
+    -webkit-line-clamp: 1;
+  }
+
+  [data-dias="1"] .balao[data-dividido="true"] .balao-dura {
+    display: none;
+  }
+
+  .so-celular {
+    display: block;
+    position: absolute;
+    top: calc(var(--alto) * 2 + 10px);
+    left: 1rem;
+  }
+
+  .colunas > .aviso {
+    right: 0.5rem;
+    left: 1rem;
+  }
+
+  .ficha {
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+
+  .ficha-hora {
+    font-size: min(4.25rem, 20vw);
+  }
+
+  .mes {
+    gap: 0 4px;
+    padding: 1rem 0.75rem 0;
+  }
+
+  .mes-semana {
+    padding: 0 0 0.4rem;
+    font-size: min(0.875rem, 4.4vw);
+    text-align: center;
+  }
+
+  .mes-dia {
+    display: grid;
+    min-height: 68px;
+    align-content: start;
+    justify-items: center;
+    padding: 0.35rem 0;
+  }
+
+  .mes-abrir {
+    font-size: min(1.375rem, 6.8vw);
+  }
+
+  .mes-dia ul {
+    display: none;
+  }
+
+  .mes-conta {
+    display: grid;
+    min-width: 26px;
+    height: 24px;
+    place-items: center;
+    border-radius: 12px 12px 12px 0;
+    background: var(--recebido);
+    color: var(--tinta);
+    font-size: min(0.875rem, 4.4vw);
+    font-weight: 800;
+  }
+}

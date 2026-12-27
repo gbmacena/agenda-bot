@@ -1,82 +1,74 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Schedule } from "@/types";
 import { apiClient } from "@/lib/api";
-import { toast } from "sonner";
+import { cancelado, chaveDoDia, diaDoAtendimento } from "@/lib/agenda";
+import { lerErro } from "@/lib/erros";
+
+type Situacao = "carregando" | "pronto" | "erro";
 
 export function useSchedules() {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
-  const [filteredSchedules, setFilteredSchedules] = useState<Schedule[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [situacao, setSituacao] = useState<Situacao>("carregando");
+  const [erro, setErro] = useState("");
+  const buscando = useRef(false);
 
-  const loadSchedules = useCallback(async () => {
+  const loadSchedules = useCallback(async (emSilencio = false) => {
+    if (emSilencio && buscando.current) return;
+    buscando.current = true;
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        return;
-      }
       const response = await apiClient.getSchedules();
-      if (response.success && response.data) {
-        setSchedules(response.data);
-      }
-    } catch (_error) {
-      toast.error("Erro ao carregar agendamentos");
+      setSchedules(response.data ?? []);
+      setSituacao("pronto");
+    } catch (error) {
+      const { status, mensagem } = lerErro(error);
+      // Sessão vencida: o cliente da API já está levando para o login
+      if (status === 401 || emSilencio) return;
+      setErro(mensagem);
+      setSituacao("erro");
     } finally {
-      setIsLoading(false);
+      buscando.current = false;
     }
   }, []);
 
+  // De volta à aba: atualiza sem trocar a tela. Se falhar, fica o que já estava.
+  useEffect(() => {
+    const voltou = () => {
+      if (document.visibilityState === "visible") loadSchedules(true);
+    };
+    document.addEventListener("visibilitychange", voltou);
+    return () => document.removeEventListener("visibilitychange", voltou);
+  }, [loadSchedules]);
+
+  const retry = useCallback(() => {
+    setSituacao("carregando");
+    return loadSchedules();
+  }, [loadSchedules]);
+
+  const porDia = useMemo(() => {
+    const dias = new Map<string, Schedule[]>();
+    for (const s of schedules) {
+      const dia = diaDoAtendimento(s);
+      dias.set(dia, [...(dias.get(dia) ?? []), s]);
+    }
+    return dias;
+  }, [schedules]);
+
   const getSchedulesForDate = useCallback(
-    (date: Date) => {
-      const dateStr = date.toISOString().split("T")[0];
-      return filteredSchedules.filter((s) => {
-        const scheduleDate = new Date(s.date).toISOString().split("T")[0];
-        return scheduleDate === dateStr;
-      });
-    },
-    [filteredSchedules],
+    (date: Date) => [...(porDia.get(chaveDoDia(date)) ?? [])],
+    [porDia],
   );
 
-  const getUpcomingSchedules = useCallback(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    return filteredSchedules
-      .filter((schedule) => {
-        const scheduleDate = new Date(schedule.date);
-        return scheduleDate >= today;
-      })
-      .sort((a, b) => {
-        const dateCompare =
-          new Date(a.date).getTime() - new Date(b.date).getTime();
-        if (dateCompare === 0) {
-          return a.startTime.localeCompare(b.startTime);
-        }
-        return dateCompare;
-      })
-      .slice(0, 4);
-  }, [filteredSchedules]);
-
-  const getTodaysSchedulesCount = useCallback(() => {
-    const today = new Date();
-    const todayStr = today.toISOString().split("T")[0];
-    return schedules.filter((s) => {
-      const scheduleDate = new Date(s.date).toISOString().split("T")[0];
-      return scheduleDate === todayStr;
-    }).length;
-  }, [schedules]);
-
-  // Atualizar filteredSchedules quando schedules mudar
-  useEffect(() => {
-    setFilteredSchedules(schedules);
-  }, [schedules]);
+  const marcados = useMemo(
+    () => schedules.filter((s) => !cancelado(s)),
+    [schedules],
+  );
 
   return {
-    schedules,
-    filteredSchedules,
-    isLoading,
+    marcados,
+    situacao,
+    erro,
     loadSchedules,
+    retry,
     getSchedulesForDate,
-    getUpcomingSchedules,
-    getTodaysSchedulesCount,
   };
 }

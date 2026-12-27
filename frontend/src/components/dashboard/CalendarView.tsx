@@ -1,199 +1,345 @@
-import React from "react";
+"use client";
+
+import { Fragment, useState } from "react";
 import { ViewMode, Schedule, CalendarDay } from "@/types";
+import { BOT } from "@/lib/bot";
+import {
+  cancelado,
+  contar,
+  diaDaSemana,
+  diaPorExtenso,
+  duracaoPorExtenso,
+  emFaixas,
+  fimNaGrade,
+  hora,
+  horasDaGrade,
+  intervalo,
+  mesmoDia,
+  porHora,
+  semCanceladoCoberto,
+} from "@/lib/agenda";
+import { ScheduleDetails } from "./ScheduleDetails";
 
 interface CalendarViewProps {
   viewMode: ViewMode;
   currentDate: Date;
   weekDays: Date[];
   monthDays: CalendarDay[];
+  today: Date;
+  /** Escolhe o dia mostrado na semana do celular. */
+  onPickDate: (date: Date) => void;
+  /** Abre a visão de um dia. Sem isso, os dias do computador não são botões. */
+  onOpenDay?: (date: Date) => void;
   getSchedulesForDate: (date: Date) => Schedule[];
 }
 
-const hours = Array.from({ length: 11 }, (_, i) => i + 8);
+const contarMarcados = (lista: Schedule[]) =>
+  contar(lista.filter((s) => !cancelado(s)).length);
 
-const getScheduleColor = () => {
-  return "border-blue-500 bg-blue-100 dark:bg-blue-900/30 text-blue-900 dark:text-blue-300";
+interface BalaoProps {
+  s: Schedule;
+  faixa: number;
+  faixas: number;
+  primeira: number;
+  modo: "day" | "week";
+  onOpen: (balao: HTMLElement) => void;
+}
+
+/** Em rem, as mesmas medidas do painel.css: altura da hora, linha do horário e linha do nome. */
+const MEDIDAS = {
+  week: { pc: [5.25, 1.05, 1.05], cel: [6.25, 1.2, 1.2] },
+  day: { pc: [5.75, 1.26, 1.5], cel: [6.25, 1.21, 1.33] },
 };
+
+/** Quantas linhas de nome cabem no balão, sempre pelo menos uma. */
+const linhasDoNome = ([alto, linhaHora, linhaNome]: number[], min: number) =>
+  Math.max(1, Math.floor(((min / 60) * alto - 0.75 - linhaHora) / linhaNome));
+
+/** O atendimento é um balão de conversa com a altura da sua duração. */
+function Balao({ s, faixa, faixas, primeira, modo, onOpen }: BalaoProps) {
+  const { inicio, duracao, fim } = intervalo(s);
+  const altura = fimNaGrade(s) - inicio;
+  return (
+    <li
+      className="balao"
+      data-muitas={modo === "week" && faixas > 2}
+      data-curto={altura < 45}
+      data-cancelado={cancelado(s)}
+      data-dividido={faixas > 1}
+      style={
+        {
+          "--de": (inicio - primeira * 60) / 60,
+          "--dura": altura / 60,
+          "--linhas-pc": linhasDoNome(MEDIDAS[modo].pc, altura),
+          "--linhas-cel": linhasDoNome(MEDIDAS[modo].cel, altura),
+          "--faixa": faixa,
+          "--faixas": faixas,
+        } as React.CSSProperties
+      }
+    >
+      <button
+        type="button"
+        onClick={(e) => onOpen(e.currentTarget)}
+        aria-haspopup="dialog"
+        aria-label={[
+          `${s.startTime} às ${hora(fim)}`,
+          s.clientName,
+          s.service,
+          cancelado(s) && "cancelado",
+        ]
+          .filter(Boolean)
+          .join(", ")}
+      >
+        <time>
+          {s.startTime}
+          <span className="balao-dura">
+            {" "}
+            às {hora(fim)}, {duracaoPorExtenso(duracao)}
+          </span>
+        </time>
+        <strong>{s.clientName}</strong>
+        <span className="balao-resto">
+          {s.service && <span className="balao-servico">{s.service}</span>}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+interface JuntosProps {
+  lista: Schedule[];
+  primeira: number;
+  dia: Date;
+  onOpen: () => void;
+}
+
+/** Três ou mais atendimentos cruzados na semana: um balão só, que abre o dia. */
+function Juntos({ lista, primeira, dia, onOpen }: JuntosProps) {
+  const inicio = intervalo(lista[0]).inicio;
+  const fim = Math.max(...lista.map((s) => intervalo(s).fim));
+  const altura = Math.max(...lista.map(fimNaGrade)) - inicio;
+  return (
+    <li
+      className="balao juntos"
+      style={
+        {
+          "--de": (inicio - primeira * 60) / 60,
+          "--dura": altura / 60,
+          "--faixa": 0,
+          "--faixas": 1,
+          "--linhas-pc": 1,
+        } as React.CSSProperties
+      }
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`Abrir ${diaPorExtenso(dia)}. ${contar(lista.length)} das ${hora(inicio)} às ${hora(fim)}: ${lista.map((s) => s.clientName).join(", ")}`}
+      >
+        <time>
+          {hora(inicio)} às {hora(fim)}
+        </time>
+        <strong>{contar(lista.length)}</strong>
+        <span className="juntos-nomes">
+          {lista.map((s) => (
+            <span key={s.id}>{s.clientName}</span>
+          ))}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function Vazio({ periodo }: { periodo: string }) {
+  return (
+    <div className="aviso">
+      <p>
+        <strong>Nada marcado {periodo}.</strong> Para marcar, mande uma mensagem
+        ao bot e responda 1.
+      </p>
+      <a
+        href={BOT}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="ligacao"
+      >
+        Conversar com o bot
+      </a>
+    </div>
+  );
+}
 
 export function CalendarView({
   viewMode,
   currentDate,
   weekDays,
   monthDays,
+  today,
+  onPickDate,
+  onOpenDay,
   getSchedulesForDate,
 }: CalendarViewProps) {
-  if (viewMode === "day") {
-    return (
-      <div className="grid grid-cols-[80px_1fr] gap-px border border-border bg-border">
-        {/* Header Row */}
-        <div className="bg-background p-3"></div>
-        <div className="bg-background p-3 text-center">
-          <div className="text-xs font-medium text-muted-foreground">
-            {currentDate.toLocaleDateString("pt-BR", {
-              weekday: "short",
-            })}
-          </div>
-          <div className="mt-1 text-lg font-semibold text-foreground">
-            {currentDate.getDate()}
-          </div>
-        </div>
-
-        {/* Time Rows */}
-        {hours.map((hour) => {
-          const daySchedules = getSchedulesForDate(currentDate).filter((s) => {
-            const sessionHour = Number.parseInt(s.startTime.split(":")[0]);
-            return sessionHour === hour;
-          });
-
-          return (
-            <React.Fragment key={hour}>
-              <div className="bg-background p-3 text-right text-xs text-muted-foreground">
-                {hour}:00
-              </div>
-              <div className="relative min-h-[60px] bg-background p-1">
-                {daySchedules.map((schedule) => (
-                  <div
-                    key={schedule.id}
-                    className={`w-full rounded border p-2 text-left text-xs ${getScheduleColor()}`}
-                  >
-                    <div className="font-medium leading-relaxed">
-                      {schedule.service}
-                    </div>
-                    <div className="mt-1 text-xs opacity-80">
-                      {schedule.startTime} - {schedule.endTime || "N/A"}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </React.Fragment>
-          );
-        })}
-      </div>
-    );
-  }
-
-  if (viewMode === "week") {
-    return (
-      <div className="grid grid-cols-[80px_repeat(7,1fr)] gap-px border border-border bg-border">
-        {/* Header Row */}
-        <div className="bg-background p-3"></div>
-        {weekDays.map((day) => (
-          <div
-            key={day.toISOString()}
-            className="bg-background p-3 text-center"
-          >
-            <div className="text-xs font-medium text-muted-foreground">
-              {day.toLocaleDateString("pt-BR", {
-                weekday: "short",
-              })}
-            </div>
-            <div className="mt-1 text-lg font-semibold text-foreground">
-              {day.getDate()}
-            </div>
-          </div>
-        ))}
-
-        {/* Time Rows */}
-        {hours.map((hour) => (
-          <React.Fragment key={hour}>
-            <div className="bg-background p-3 text-right text-xs text-muted-foreground">
-              {hour}:00
-            </div>
-            {weekDays.map((day) => {
-              const daySchedules = getSchedulesForDate(day).filter((s) => {
-                const sessionHour = Number.parseInt(s.startTime.split(":")[0]);
-                return sessionHour === hour;
-              });
-
-              return (
-                <div
-                  key={`${day.toISOString()}-${hour}`}
-                  className="relative min-h-[60px] bg-background p-1"
-                >
-                  {daySchedules.map((schedule) => (
-                    <div
-                      key={schedule.id}
-                      className={`w-full rounded border p-2 text-left text-xs ${getScheduleColor()}`}
-                    >
-                      <div className="font-medium leading-relaxed">
-                        {schedule.service}
-                      </div>
-                      <div className="mt-1 text-xs opacity-80">
-                        {schedule.startTime} - {schedule.endTime || "N/A"}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
-          </React.Fragment>
-        ))}
-      </div>
-    );
-  }
+  const [aberto, setAberto] = useState<{
+    s: Schedule;
+    hoje: boolean;
+    balao: HTMLElement;
+  } | null>(null);
 
   if (viewMode === "month") {
+    const vazio = monthDays.every(
+      ({ date, isCurrentMonth }) =>
+        !isCurrentMonth || getSchedulesForDate(date).length === 0,
+    );
     return (
-      <div>
-        <div className="grid grid-cols-7 gap-px border border-border bg-border mb-px">
-          {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((day) => (
+      <section className="mes" aria-label="Horários do mês">
+        {vazio && <Vazio periodo="neste mês" />}
+        {weekDays.map((d) => (
+          <div key={d.getDay()} className="mes-semana" aria-hidden>
+            {diaDaSemana(d, "short")}
+          </div>
+        ))}
+        {monthDays.map(({ date, isCurrentMonth }) => {
+          const lista = getSchedulesForDate(date)
+            .filter((s) => !cancelado(s))
+            .sort(porHora);
+          return (
             <div
-              key={day}
-              className="bg-background p-3 text-center text-xs font-medium text-muted-foreground"
+              key={date.toDateString()}
+              className="mes-dia"
+              data-fora={!isCurrentMonth}
+              data-hoje={mesmoDia(date, today)}
             >
-              {day}
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-px border border-border bg-border">
-          {monthDays.map(({ date, isCurrentMonth }, index) => {
-            const daySchedules = getSchedulesForDate(date);
-            const isToday = date.toDateString() === new Date().toDateString();
-
-            return (
-              <div
-                key={index}
-                className={`min-h-[120px] bg-background p-2 ${
-                  !isCurrentMonth ? "opacity-40" : ""
-                } ${daySchedules.length > 0 ? "ring-2 ring-blue-200 dark:ring-blue-800 rounded-lg" : ""}`}
+              <button
+                type="button"
+                className="mes-abrir"
+                onClick={() => onOpenDay?.(date)}
+                aria-label={`Abrir ${diaPorExtenso(date)}. ${contar(lista.length)}`}
               >
-                <div
-                  className={`text-sm font-medium mb-2 ${
-                    isToday
-                      ? "bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center"
-                      : "text-foreground"
-                  }`}
-                >
-                  {date.getDate()}
-                </div>
-
-                {daySchedules.length > 0 ? (
-                  <div className="space-y-1">
-                    {daySchedules.map((schedule) => (
-                      <div
-                        key={schedule.id}
-                        className="w-full rounded border border-blue-200 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-900/10 p-1 text-left text-xs hover:bg-blue-100 dark:hover:bg-blue-900/20 transition-colors cursor-pointer"
-                      >
-                        <div className="font-medium truncate text-[10px] text-blue-800 dark:text-blue-200">
-                          {schedule.service}
-                        </div>
-                        <div className="text-[9px] text-blue-700 dark:text-blue-300 truncate">
-                          {schedule.clientName}
-                        </div>
-                        <div className="text-[9px] text-blue-600 dark:text-blue-400">
-                          {schedule.startTime}
-                        </div>
-                      </div>
+                {date.getDate()}
+              </button>
+              {lista.length > 0 && (
+                <>
+                  <span className="mes-conta" aria-hidden>
+                    {lista.length}
+                  </span>
+                  <ul>
+                    {lista.slice(0, lista.length > 3 ? 2 : 3).map((s) => (
+                      <li key={s.id}>
+                        <time>{s.startTime}</time> {s.clientName}
+                      </li>
                     ))}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+                    {lista.length > 3 && <li>mais {lista.length - 2}</li>}
+                  </ul>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </section>
     );
   }
 
-  return null;
+  const dias = viewMode === "day" ? [currentDate] : weekDays;
+  const listas = dias.map((d) => {
+    const lista = getSchedulesForDate(d).sort(porHora);
+    return viewMode === "day" ? lista : semCanceladoCoberto(lista);
+  });
+  const horas = horasDaGrade(listas.flat());
+  const semanaVazia = listas.every((l) => l.length === 0);
+
+  const escolher = (d: Date) => {
+    const celular = window.matchMedia("(max-width: 900px)").matches;
+    if (celular || !onOpenDay) onPickDate(d);
+    else onOpenDay(d);
+  };
+
+  return (
+    <section
+      className="grade"
+      data-dias={dias.length}
+      style={{ "--horas": horas.length } as React.CSSProperties}
+      aria-label={viewMode === "day" ? "Horários do dia" : "Horários da semana"}
+    >
+      {viewMode === "week" && (
+        <div className="dias">
+          {dias.map((d, i) => (
+            <button
+              key={d.toDateString()}
+              type="button"
+              data-abre={!!onOpenDay}
+              data-escolhido={mesmoDia(d, currentDate)}
+              data-hoje={mesmoDia(d, today)}
+              aria-label={`${diaPorExtenso(d)}. ${contarMarcados(listas[i])}`}
+              onClick={() => escolher(d)}
+            >
+              <span>{diaDaSemana(d, "short")}</span>
+              <b>{d.getDate()}</b>
+              <i data-cheio={listas[i].length > 0} />
+            </button>
+          ))}
+        </div>
+      )}
+      <ol className="horas" aria-hidden>
+        {horas.map((h) => (
+          <li key={h}>{hora(h * 60)}</li>
+        ))}
+      </ol>
+      <div className="colunas">
+        {dias.map((d, i) => (
+          <div
+            key={d.toDateString()}
+            className="coluna"
+            data-hoje={mesmoDia(d, today)}
+            data-escolhido={mesmoDia(d, currentDate)}
+          >
+            {listas[i].length > 0 && (
+              <ul aria-label={diaPorExtenso(d)}>
+                {emFaixas(listas[i]).map((grupo) => {
+                  const juntar =
+                    viewMode === "week" && grupo[0].faixas > 2 && !!onOpenDay;
+                  return (
+                    <Fragment key={grupo[0].s.id}>
+                      {juntar && (
+                        <Juntos
+                          lista={grupo.map(({ s }) => s)}
+                          primeira={horas[0]}
+                          dia={d}
+                          onOpen={() => onOpenDay(d)}
+                        />
+                      )}
+                      {grupo.map(({ s, faixa, faixas }) => (
+                        <Balao
+                          key={s.id}
+                          s={s}
+                          faixa={faixa}
+                          faixas={faixas}
+                          primeira={horas[0]}
+                          modo={viewMode}
+                          onOpen={(balao) =>
+                            setAberto({ s, hoje: mesmoDia(d, today), balao })
+                          }
+                        />
+                      ))}
+                    </Fragment>
+                  );
+                })}
+              </ul>
+            )}
+            {viewMode === "week" && !semanaVazia && listas[i].length === 0 && (
+              <p className="aviso so-celular">Nada marcado neste dia.</p>
+            )}
+          </div>
+        ))}
+        {semanaVazia && (
+          <Vazio periodo={viewMode === "day" ? "neste dia" : "nesta semana"} />
+        )}
+      </div>
+      <ScheduleDetails
+        schedule={aberto?.s ?? null}
+        hoje={!!aberto?.hoje}
+        voltarPara={aberto?.balao}
+        onClose={() => setAberto(null)}
+      />
+    </section>
+  );
 }

@@ -1,400 +1,158 @@
-"use client";
-
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { WhatsAppDemo } from "@/components/landing/whatsapp-demo";
-import {
-  Calendar,
-  MessageCircle,
-  Clock,
-  Shield,
-  Zap,
-  Users,
-  Menu,
-  X,
-  Phone,
-  Mail,
-  MapPin,
-  Facebook,
-  Twitter,
-  Instagram,
-  Linkedin,
-} from "lucide-react";
-import { useState } from "react";
+import { Logo } from "@/components/logo";
+import { BOT } from "@/lib/bot";
+import { SemanaDeExemplo } from "@/components/landing/semana";
+import "./dashboard/painel.css";
+import "./inicial.css";
+
+const CONVERSA = [
+  ["Qual é o nome do cliente?", "João Silva"],
+  ["Agora me diga qual serviço será realizado:", "Visita técnica"],
+  ["Agora me diga a data desejada", "09/12/2026"],
+  ["Agora me diga o horário desejado", "14:30"],
+  ["Quanto tempo vai durar o atendimento?", "1h"],
+];
+
+const MENU = [
+  ["1", "Agendar horário", "Ele faz as cinco perguntas e pede sua confirmação antes de marcar."],
+  ["2", "Ver meus agendamentos", "Ele manda os próximos horários, com data, cliente e serviço."],
+  ["3", "Cancelar agendamento", "Ele lista os próximos e você responde com o número do que saiu."],
+];
 
 export default function Home() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b bg-white/95 backdrop-blur-md dark:bg-gray-900/95 shadow-sm">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex justify-between items-center">
-            {/* Logo */}
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="p-2 bg-blue-600 rounded-xl group-hover:bg-blue-700 transition-colors">
-                <Calendar className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white group-hover:text-blue-600 transition-colors">
-                  AgendaBot
-                </h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400 hidden sm:block">
-                  Agendamento Inteligente
-                </p>
-              </div>
+    <div className="inicial">
+      <section className="abertura">
+        <header className="abertura-topo">
+          <Link href="/" aria-label="AgendaBot, página inicial">
+            <Logo />
+          </Link>
+          <Link href="/auth/login" className="ligacao">
+            Entrar
+          </Link>
+        </header>
+
+        <div className="abertura-fala">
+          <h1>Você responde no WhatsApp. O horário entra na agenda.</h1>
+          <p>
+            O AgendaBot pergunta cliente, serviço, data, hora e duração. Você
+            confirma e o atendimento aparece no seu painel.
+          </p>
+          <div className="acoes">
+            <Link href="/auth/register" className="botao">
+              Criar conta
             </Link>
-
-            {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center space-x-8">
-              <a
-                href="#features"
-                className="text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400 transition-colors font-medium"
-              >
-                Recursos
-              </a>
-              <a
-                href="#demo"
-                className="text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400 transition-colors font-medium"
-              >
-                Demonstração
-              </a>
-              <a
-                href="#testimonials"
-                className="text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400 transition-colors font-medium"
-              >
-                Resultados
-              </a>
-              <a
-                href="#contact"
-                className="text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400 transition-colors font-medium"
-              >
-                Contato
-              </a>
-            </nav>
-
-            {/* Desktop Actions */}
-            <div className="hidden md:flex items-center gap-3">
-              <Link href="/auth/login">
-                <Button
-                  variant="ghost"
-                  className="text-gray-700 hover:text-blue-600 hover:bg-blue-50 dark:text-gray-200 dark:hover:text-blue-400 dark:hover:bg-gray-800 transition-all duration-200"
-                >
-                  Entrar
-                </Button>
-              </Link>
-              <Link href="/auth/register">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105 px-6 py-2 rounded-full">
-                  Começar Gratuitamente
-                </Button>
-              </Link>
-            </div>
-
-            {/* Mobile Menu Button */}
-            <button
-              className="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
+            <a
+              href={BOT}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ligacao"
             >
-              {isMenuOpen ? (
-                <X className="w-6 h-6 text-gray-600 dark:text-gray-300" />
-              ) : (
-                <Menu className="w-6 h-6 text-gray-600 dark:text-gray-300" />
-              )}
-            </button>
+              Conversar com o bot
+            </a>
           </div>
-
-          {/* Mobile Menu */}
-          {isMenuOpen && (
-            <div className="md:hidden mt-4 pb-4 border-t pt-4">
-              <nav className="flex flex-col space-y-4">
-                <a
-                  href="#features"
-                  className="text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400 transition-colors font-medium py-2"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  Recursos
-                </a>
-                <a
-                  href="#demo"
-                  className="text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400 transition-colors font-medium py-2"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  Demonstração
-                </a>
-                <a
-                  href="#testimonials"
-                  className="text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400 transition-colors font-medium py-2"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  Resultados
-                </a>
-                <a
-                  href="#contact"
-                  className="text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400 transition-colors font-medium py-2"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  Contato
-                </a>
-                <div className="flex flex-col gap-3 pt-4 border-t">
-                  <Link href="/auth/login" onClick={() => setIsMenuOpen(false)}>
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start text-gray-700 hover:text-blue-600 hover:bg-blue-50 dark:text-gray-200 dark:hover:text-blue-400 dark:hover:bg-gray-800"
-                    >
-                      Entrar
-                    </Button>
-                  </Link>
-                  <Link
-                    href="/auth/register"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white hover:scale-105 transition-all rounded-full">
-                      Começar Gratuitamente
-                    </Button>
-                  </Link>
-                </div>
-              </nav>
-            </div>
-          )}
         </div>
-      </header>
 
-      {/* Hero Section */}
-      <section id="demo" className="container mx-auto px-4 py-16">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          <div className="space-y-8">
-            <div className="space-y-4">
-              <h1 className="text-5xl font-bold leading-tight">
-                Agendamento Inteligente via{" "}
-                <span className="text-blue-600">WhatsApp</span>
-              </h1>
-              <p className="text-xl text-gray-600 dark:text-gray-300 leading-relaxed">
-                Agende consultas, reuniões e serviços instantaneamente via
-                WhatsApp. Automatize sua agenda e tenha mais tempo para cuidar
-                do que realmente importa: seus clientes e seu negócio.
-              </p>
+        <dl className="conversa" aria-label="Conversa de exemplo com o bot">
+          {CONVERSA.map(([pergunta, resposta]) => (
+            <div key={pergunta}>
+              <dt>{pergunta}</dt>
+              <dd>{resposta}</dd>
             </div>
+          ))}
+        </dl>
 
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Link href="/auth/register">
-                <Button size="lg" className="w-full sm:w-auto">
-                  Começar Agora
-                </Button>
-              </Link>
-              <a
-                href="https://wa.me/5583991647073"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="w-full sm:w-auto"
-                >
-                  Conversar com o Bot
-                </Button>
-              </a>
-            </div>
-
-            <div className="grid grid-cols-3 gap-8 pt-8">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-blue-600">24/7</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
-                  Disponível
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-blue-600">100%</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
-                  Automático
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-blue-600">0</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
-                  Stress
-                </div>
-              </div>
-            </div>
+        <div className="tarde" aria-label="Agenda de exemplo, quarta, 9 de dezembro">
+          <p className="tarde-dia">Quarta, 9 de dezembro</p>
+          <ol aria-hidden>
+            {["12:00", "13:00", "14:00", "15:00", "16:00"].map((h) => (
+              <li key={h}>{h}</li>
+            ))}
+          </ol>
+          <div className="tarde-balao outro" style={{ "--de": 1, "--dura": 0.75 } as React.CSSProperties}>
+            <b>13:00</b> Paula Andrade
           </div>
-
-          <div className="flex justify-center">
-            <WhatsAppDemo />
+          <div className="tarde-balao novo" style={{ "--de": 2.5, "--dura": 1 } as React.CSSProperties}>
+            <b>14:30</b>
+            <strong>João Silva</strong>
+            <span>Visita técnica, 1h</span>
+          </div>
+          <div className="tarde-balao outro" style={{ "--de": 3.75, "--dura": 1 } as React.CSSProperties}>
+            <b>15:45</b> Helena Moura
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section
-        id="features"
-        className="relative bg-gradient-to-br from-gray-50 via-white to-blue-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-24 overflow-hidden"
-      >
-        {/* Background Elements */}
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-200/20 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-200/20 rounded-full blur-3xl"></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-r from-blue-100/10 to-purple-100/10 rounded-full blur-3xl"></div>
-
-        <div className="container mx-auto px-4 relative z-10">
-          {/* Section Header */}
-          <div className="text-center mb-20">
-            <div className="inline-flex items-center gap-2 bg-blue-100 dark:bg-blue-900/30 px-4 py-2 rounded-full mb-6">
-              <div className="w-2 h-2 bg-blue-600 rounded-full animate-pulse"></div>
-              <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
-                Por que escolher o AgendaBot?
-              </span>
-            </div>
-            <h2 className="text-4xl md:text-5xl font-bold mb-6 bg-gradient-to-r from-gray-900 via-blue-800 to-gray-900 dark:from-white dark:via-blue-200 dark:to-white bg-clip-text text-transparent">
-              Tecnologia avançada para
-              <br />
-              <span className="text-blue-600">revolucionar seu negócio</span>
-            </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto leading-relaxed">
-              Simplifique processos, encante clientes e aumente sua
-              produtividade com nossa solução completa de agendamento
-              automatizado via WhatsApp.
-            </p>
+      <section className="ocupado">
+        <div>
+          <h2>Dois clientes não cabem no mesmo horário</h2>
+          <p>
+            Antes de marcar, o bot compara o começo e a duração com o que já
+            está na agenda. Se um pedaço cair em cima de outro atendimento,
+            ele pede outra hora.
+          </p>
+        </div>
+        <div className="choque" role="img" aria-label="João Silva das 14:30 às 15:30. Um pedido para as 15:00 não entra, porque o horário está ocupado.">
+          <div className="choque-marcado">
+            <b>14:30</b>
+            <strong>João Silva</strong>
           </div>
-
-          {/* Features Grid */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <Card className="group border-0 shadow-lg hover:shadow-2xl transition-all duration-500 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm hover:-translate-y-2 hover:scale-105">
-              <CardHeader className="text-center pb-4">
-                <div className="mx-auto w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                  <MessageCircle className="w-8 h-8 text-white" />
-                </div>
-                <CardTitle className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-blue-600 transition-colors">
-                  WhatsApp Nativo
-                </CardTitle>
-                <CardDescription className="text-gray-600 dark:text-gray-300 text-base leading-relaxed">
-                  Funciona diretamente no WhatsApp, sem necessidade de apps
-                  extras ou integrações complexas.
-                </CardDescription>
-              </CardHeader>
-            </Card>
-
-            <Card className="group border-0 shadow-lg hover:shadow-2xl transition-all duration-500 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm hover:-translate-y-2 hover:scale-105">
-              <CardHeader className="text-center pb-4">
-                <div className="mx-auto w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                  <Clock className="w-8 h-8 text-white" />
-                </div>
-                <CardTitle className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-green-600 transition-colors">
-                  Agendamento Instantâneo
-                </CardTitle>
-                <CardDescription className="text-gray-600 dark:text-gray-300 text-base leading-relaxed">
-                  Agende consultas e serviços em segundos via WhatsApp.
-                  Disponível 24/7 para seu negócio.
-                </CardDescription>
-              </CardHeader>
-            </Card>
-
-            <Card className="group border-0 shadow-lg hover:shadow-2xl transition-all duration-500 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm hover:-translate-y-2 hover:scale-105">
-              <CardHeader className="text-center pb-4">
-                <div className="mx-auto w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                  <Shield className="w-8 h-8 text-white" />
-                </div>
-                <CardTitle className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-purple-600 transition-colors">
-                  Seguro e Confiável
-                </CardTitle>
-                <CardDescription className="text-gray-600 dark:text-gray-300 text-base leading-relaxed">
-                  Dados protegidos com criptografia e sistema sempre disponível
-                  com 99.9% de uptime garantido.
-                </CardDescription>
-              </CardHeader>
-            </Card>
-
-            <Card className="group border-0 shadow-lg hover:shadow-2xl transition-all duration-500 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm hover:-translate-y-2 hover:scale-105">
-              <CardHeader className="text-center pb-4">
-                <div className="mx-auto w-16 h-16 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                  <Users className="w-8 h-8 text-white" />
-                </div>
-                <CardTitle className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-indigo-600 transition-colors">
-                  Gestão Completa
-                </CardTitle>
-                <CardDescription className="text-gray-600 dark:text-gray-300 text-base leading-relaxed">
-                  Painel administrativo completo para controlar tudo facilmente
-                  e gerenciar seus agendamentos.
-                </CardDescription>
-              </CardHeader>
-            </Card>
+          <div className="choque-pedido">
+            <b>15:00</b>
+            <strong>Renato Queiroz</strong>
           </div>
+          <p className="choque-aviso">
+            Este horário já está ocupado. Por favor, escolha outro horário ou
+            data.
+          </p>
         </div>
       </section>
 
-      {/* Testimonials Section */}
-      <section
-        id="testimonials"
-        className="relative bg-gradient-to-br from-gray-50 via-white to-blue-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-24 overflow-hidden"
-      >
-        {/* Background Elements */}
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-200/20 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-green-200/20 rounded-full blur-3xl"></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-purple-100/10 to-pink-100/10 rounded-full blur-3xl"></div>
-
-        <div className="container mx-auto px-4 relative z-10">
-          {/* Section Header */}
-          <div className="text-center mb-20">
-            <div className="inline-flex items-center gap-2 bg-green-100 dark:bg-green-900/30 px-4 py-2 rounded-full mb-6">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-              <span className="text-sm font-medium text-green-700 dark:text-green-300">
-                Transforme seu negócio
-              </span>
-            </div>
-            <h2 className="text-4xl md:text-5xl font-bold mb-6 bg-gradient-to-r from-gray-900 via-green-800 to-gray-900 dark:from-white dark:via-green-200 dark:to-white bg-clip-text text-transparent">
-              Pronto para revolucionar
-              <br />
-              <span className="text-green-600">seus agendamentos?</span>
-            </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto leading-relaxed">
-              Automatize sua agenda via WhatsApp e tenha mais tempo para focar
-              no que realmente importa.
-            </p>
-          </div>
-
-          {/* CTA After Testimonials */}
-          <div className="text-center">
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 md:p-12 shadow-2xl">
-              <h3 className="text-2xl md:text-3xl font-bold text-white mb-4">
-                Pronto para ter resultados?
-              </h3>
-              <p className="text-white/90 text-lg mb-8 max-w-2xl mx-auto">
-                Transforme seus agendamentos com o AgendaBot. Comece
-                gratuitamente hoje mesmo!
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Link href="/auth/register">
-                  <Button
-                    size="lg"
-                    className="bg-white text-blue-600 hover:bg-gray-100 hover:scale-105 transition-all duration-300 shadow-xl px-8 py-4 text-lg font-semibold rounded-full"
-                  >
-                    🚀 Começar Gratuitamente
-                  </Button>
-                </Link>
-                <Link href="#demo">
-                  <Button
-                    size="lg"
-                    className="bg-white text-blue-600 hover:bg-gray-100 hover:scale-105 transition-all duration-300 shadow-xl px-8 py-4 text-lg font-semibold rounded-full"
-                  >
-                    📱 Ver Como Funciona
-                  </Button>
-                </Link>
+      <section className="menu">
+        <h2>Um número por mensagem</h2>
+        <ul>
+          {MENU.map(([n, nome, texto]) => (
+            <li key={n}>
+              <span className="menu-numero">{n}</span>
+              <div className="menu-resposta">
+                <h3>{nome}</h3>
+                <p>{texto}</p>
               </div>
-            </div>
-          </div>
-        </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* Footer */}
-      <footer id="contact" className="bg-gray-900 text-white py-6 text-center">
-        AgendaBot - 2026. Desenvolvido com ❤️
-      </footer>
+      <section className="semana">
+        <h2>No painel, quanto mais longo o atendimento, maior o balão</h2>
+        <p>Veja por dia, semana ou mês. O balão mais forte é o de hoje.</p>
+        <SemanaDeExemplo />
+      </section>
+
+      <section className="comecar">
+        <h2>Cadastre o número que você já usa</h2>
+        <p>
+          O bot reconhece a sua conta pelo número do WhatsApp. Depois do
+          cadastro, mande um oi para ele e responda 1.
+        </p>
+        <div className="acoes">
+          <Link href="/auth/register" className="botao">
+            Criar conta
+          </Link>
+          <a
+            href={BOT}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ligacao"
+          >
+            Conversar com o bot
+          </a>
+        </div>
+        <footer>
+          <Logo />
+          <span>2026</span>
+        </footer>
+      </section>
     </div>
   );
 }

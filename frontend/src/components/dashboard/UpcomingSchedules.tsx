@@ -1,64 +1,47 @@
-import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Clock, MapPin, User } from "lucide-react";
 import { Schedule } from "@/types";
+import {
+  dataDoAtendimento,
+  diaPorExtenso,
+  hora,
+  intervalo,
+  mesmoDia,
+  porVir,
+} from "@/lib/agenda";
 
 interface UpcomingSchedulesProps {
   schedules: Schedule[];
+  agora: Date;
 }
 
-export function UpcomingSchedules({ schedules }: UpcomingSchedulesProps) {
-  if (schedules.length === 0) {
-    return null;
-  }
+export function UpcomingSchedules({ schedules, agora }: UpcomingSchedulesProps) {
+  const proximos = porVir(schedules, agora).slice(0, 4);
+  const amanha = new Date(agora);
+  amanha.setDate(amanha.getDate() + 1);
+
+  const quando = (s: Schedule) => {
+    const dia = dataDoAtendimento(s);
+    const { inicio, fim } = intervalo(s);
+    if (mesmoDia(dia, agora))
+      return inicio <= agora.getHours() * 60 + agora.getMinutes()
+        ? `Agora, até ${hora(fim)}`
+        : "Hoje";
+    return mesmoDia(dia, amanha) ? "Amanhã" : diaPorExtenso(dia);
+  };
 
   return (
-    <div className="lg:col-span-1">
-      <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">
-        Próximos Agendamentos
-      </h2>
-      <div className="space-y-3">
-        {schedules.map((schedule) => (
-          <Card
-            key={schedule.id}
-            className="cursor-pointer transition-colors hover:bg-accent/50"
-          >
-            <CardHeader className="pb-2">
-              <div className="flex items-start justify-between">
-                <CardTitle className="text-sm font-semibold">
-                  {schedule.service}
-                </CardTitle>
-                <Badge className="text-xs bg-green-600 hover:bg-green-700 text-white border-transparent">
-                  Confirmado
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-1">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <User className="h-3 w-3" />
-                <span>{schedule.clientName}</span>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <MapPin className="h-3 w-3" />
-                <span>
-                  {new Date(schedule.date).toLocaleDateString("pt-BR", {
-                    weekday: "short",
-                    day: "2-digit",
-                    month: "short",
-                  })}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-                <Clock className="h-3 w-3" />
-                <span>
-                  {schedule.startTime} - {schedule.endTime || "N/A"}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
+    <div className="proximos">
+      <h2>Próximos horários</h2>
+      {proximos.length === 0 && <p>Nada marcado daqui para a frente.</p>}
+      <ul>
+        {proximos.map((s) => (
+          <li key={s.id}>
+            <time>{s.startTime}</time>
+            <strong>{s.clientName}</strong>
+            {s.service && <span>{s.service}</span>}
+            <span className="proximos-dia">{quando(s)}</span>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
