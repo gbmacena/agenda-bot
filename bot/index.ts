@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { Client, LocalAuth, Message } from "whatsapp-web.js";
 import axios, { AxiosResponse } from "axios";
 import * as qrcode from "qrcode-terminal";
@@ -11,9 +12,11 @@ interface IApiService {
 
 class ApiService implements IApiService {
   private apiUrl: string;
+  private apiKey: string;
 
-  constructor(apiUrl: string) {
+  constructor(apiUrl: string, apiKey: string) {
     this.apiUrl = apiUrl;
+    this.apiKey = apiKey;
   }
 
   async sendMessage(
@@ -30,6 +33,7 @@ class ApiService implements IApiService {
           timeout: 15000,
           headers: {
             "Content-Type": "application/json",
+            "x-bot-key": this.apiKey,
           },
         },
       );
@@ -130,7 +134,7 @@ class WhatsAppBot {
   private client: Client;
   private messageHandler: MessageHandler;
 
-  constructor(apiUrl: string) {
+  constructor(apiUrl: string, apiKey: string) {
     this.client = new Client({
       authStrategy: new LocalAuth(),
       puppeteer: {
@@ -144,7 +148,7 @@ class WhatsAppBot {
       },
     });
 
-    const apiService = new ApiService(apiUrl);
+    const apiService = new ApiService(apiUrl, apiKey);
     this.messageHandler = new MessageHandler(this.client, apiService);
 
     this.registerEvents();
@@ -182,7 +186,11 @@ class WhatsAppBot {
 
 async function main() {
   const apiUrl = process.env.API_URL || "http://localhost:3000";
-  const bot = new WhatsAppBot(apiUrl);
+  const apiKey = process.env.BOT_API_KEY;
+  if (!apiKey) {
+    throw new Error("Configure BOT_API_KEY no .env, com o mesmo valor da API.");
+  }
+  const bot = new WhatsAppBot(apiUrl, apiKey);
 
   process.on("SIGINT", async () => {
     await bot.stop();
