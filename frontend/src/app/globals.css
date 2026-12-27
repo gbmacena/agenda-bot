@@ -117,6 +117,7 @@ a:has(> .logo) {
   min-height: 56px;
   place-items: center;
   padding: 0 1.75rem;
+  text-align: center;
   border-radius: 28px 28px 4px 28px;
   background: var(--enviado);
   color: var(--sobre-enviado);
@@ -199,7 +200,9 @@ a:has(> .logo) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .digitando i {
-    animation: none;
+  .digitando i,
+  [data-slot="dialog-overlay"],
+  [data-slot="dialog-content"] {
+    animation: none !important;
   }
 }

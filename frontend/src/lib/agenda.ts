@@ -83,26 +83,34 @@ export function semCanceladoCoberto(lista: Schedule[]) {
   });
 }
 
-/** Divide a largura do dia entre atendimentos que se cruzam. A lista vem em ordem de hora. */
+/** Menor espaço na grade: um atendimento de 5 minutos ocupa a altura de meia hora, para dar para ler e tocar. */
+const MINIMO = 30;
+
+/** Minuto em que o balão termina na tela. */
+export const fimNaGrade = (s: Schedule) => {
+  const { inicio, duracao } = intervalo(s);
+  return inicio + Math.max(duracao, MINIMO);
+};
+
+/** Divide a largura do dia entre balões que se cruzam na tela. A lista vem em ordem de hora. */
 export function emFaixas(lista: Schedule[]) {
-  const saida: { s: Schedule; faixa: number; faixas: number }[] = [];
-  let grupo: typeof saida = [];
+  const grupos: { s: Schedule; faixa: number; faixas: number }[][] = [];
+  let grupo: (typeof grupos)[number] = [];
   let livres: number[] = [];
   for (const s of lista) {
-    const { inicio, fim } = intervalo(s);
+    const { inicio } = intervalo(s);
     if (livres.every((f) => f <= inicio)) {
       grupo = [];
+      grupos.push(grupo);
       livres = [];
     }
     let faixa = livres.findIndex((f) => f <= inicio);
     if (faixa < 0) faixa = livres.length;
-    livres[faixa] = fim;
-    const item = { s, faixa, faixas: 1 };
-    grupo.push(item);
-    saida.push(item);
+    livres[faixa] = fimNaGrade(s);
+    grupo.push({ s, faixa, faixas: 1 });
     for (const i of grupo) i.faixas = livres.length;
   }
-  return saida;
+  return grupos;
 }
 
 export const mesmoDia = (a: Date, b: Date) =>
@@ -110,7 +118,7 @@ export const mesmoDia = (a: Date, b: Date) =>
 
 /** Horas cheias da grade. Estica quando um atendimento passa das 18h. */
 export function horasDaGrade(lista: Schedule[]) {
-  const ate = Math.max(FECHA, ...lista.map((s) => intervalo(s).fim));
+  const ate = Math.max(FECHA, ...lista.map(fimNaGrade));
   const de = Math.min(ABRE, ...lista.map((s) => intervalo(s).inicio));
   const primeira = Math.floor(de / 60);
   return Array.from(

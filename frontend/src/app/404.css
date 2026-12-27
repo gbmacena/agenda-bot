@@ -1,5 +1,5 @@
 .perdida {
-  --hora: 104px;
+  --hora: 6.5rem;
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
@@ -35,12 +35,12 @@
   position: absolute;
   top: calc(var(--hora) * 1 + 6px);
   right: clamp(1rem, 4vw, 4rem);
-  left: clamp(5rem, 14vw, 13rem);
+  left: min(clamp(5rem, 14vw, 13rem), 24vw);
   display: flex;
   min-height: calc(var(--hora) * 3 - 10px);
   flex-direction: column;
   justify-content: end;
-  padding: 1.25rem 2rem 1.5rem;
+  padding: 1.25rem min(2rem, 6vw) 1.5rem;
   border: 4px dashed var(--enviado);
   border-radius: 38px 38px 38px 0;
   background: var(--papel);
@@ -49,7 +49,7 @@
 
 .perdida-balao b {
   color: var(--enviado);
-  font-size: clamp(5rem, 13vw, 10rem);
+  font-size: min(clamp(5rem, 13vw, 10rem), 20vw);
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: -0.05em;
@@ -57,7 +57,7 @@
 
 .perdida-balao h1 {
   padding: 1rem 0 0.25rem;
-  font-size: clamp(1.75rem, 3.6vw, 3rem);
+  font-size: min(clamp(1.75rem, 3.6vw, 3rem), 9vw);
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: -0.04em;

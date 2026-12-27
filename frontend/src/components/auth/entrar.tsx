@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -29,7 +29,7 @@ const loginSchema = z.object({
 type LoginForm = z.infer<typeof loginSchema>;
 
 /** Recado de quem chegou aqui vindo de outra tela. */
-export function Chegada() {
+function Chegada() {
   const params = useSearchParams();
   const recado =
     params.get("sessao") === "vencida"
@@ -47,6 +47,7 @@ export function Chegada() {
 export function Entrar() {
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState("");
+  const [tentou, setTentou] = useState(false);
   const ocupado = useRef(false);
   const { login } = useAuth();
   const router = useRouter();
@@ -80,10 +81,21 @@ export function Entrar() {
   return (
     <Form {...form}>
       <form
-        onSubmit={(e) => form.handleSubmit(onSubmit)(e)}
+        onSubmit={(e) => {
+          if (enviando) return e.preventDefault();
+          // Um recado por vez: a nova tentativa apaga o anterior
+          setTentou(true);
+          setFalha("");
+          form.handleSubmit(onSubmit)(e);
+        }}
         className="ficha-acesso"
         noValidate
       >
+        {!tentou && (
+          <Suspense>
+            <Chegada />
+          </Suspense>
+        )}
         <FormField
           control={form.control}
           name="email"

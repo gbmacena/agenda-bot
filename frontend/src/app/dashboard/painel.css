@@ -19,7 +19,9 @@
 }
 
 .painel-dono {
-  margin-left: auto;
+  min-width: 0;
+  flex: 1;
+  text-align: right;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -120,9 +122,9 @@
 
 /* Grade */
 .grade {
-  --alto: 84px;
+  --alto: 5.25rem;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 4rem minmax(0, 1fr);
   overflow: hidden;
   border-radius: 28px;
   background: var(--papel);
@@ -205,7 +207,7 @@
 }
 
 .grade[data-dias="1"] {
-  --alto: 92px;
+  --alto: 5.75rem;
   padding-top: 1.25rem;
 }
 
@@ -224,15 +226,12 @@
   --fundo-forte: var(--conversa-realce);
 }
 
-/* O que não cabe na altura cai para uma segunda coluna, escondida: nunca aparece texto pela metade */
 .balao button {
   display: flex;
   width: 100%;
   height: 100%;
-  flex-flow: column wrap;
-  align-content: flex-start;
-  column-gap: 2rem;
-  padding: 5px 0.25rem 5px 0.5rem;
+  flex-direction: column;
+  padding: 0.25rem 0.25rem 0.25rem 0.5rem;
   overflow: hidden;
   border-radius: 16px 16px 16px 0;
   background: var(--fundo);
@@ -291,11 +290,15 @@
 }
 
 .balao button > * {
+  flex: none;
   width: 100%;
 }
 
 .balao time {
+  overflow: hidden;
   font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .balao strong,
@@ -303,46 +306,84 @@
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--linhas, 1);
   hyphens: auto;
   overflow-wrap: anywhere;
 }
 
 .balao strong {
   font-weight: 800;
+  -webkit-line-clamp: var(--linhas-pc);
 }
 
-.balao[data-tamanho="medio"] {
-  --linhas: 2;
+/* O nome tem lugar garantido. O serviço só aparece se couber inteiro: sem espaço, cai para uma segunda coluna, escondida. */
+.balao button > .balao-resto {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  column-gap: 2rem;
+  overflow: hidden;
 }
 
-.balao[data-tamanho="longo"] {
-  --linhas: 3;
+.balao-resto::before {
+  width: 100%;
+  height: 0;
+  content: "";
 }
 
-.balao[data-tamanho="cheio"] {
-  --linhas: 5;
-}
-
-.balao[data-tamanho="medio"] button {
-  padding-block: 4px;
+.balao-servico {
+  width: 100%;
+  -webkit-line-clamp: 3;
 }
 
 .balao-dura {
   display: none;
 }
 
-/* Meia hora: hora e nome em duas linhas justas. Menos que isso, só o nome. */
-.balao:is([data-tamanho="curto"], [data-tamanho="minimo"]) button {
+/* Até 40 minutos: hora e nome em duas linhas justas */
+.balao[data-curto="true"] button {
   justify-content: center;
   padding-block: 0;
   border-radius: 12px 12px 12px 0;
   line-height: 1.12;
 }
 
-.balao[data-tamanho="minimo"] time,
-.balao:is([data-tamanho="curto"], [data-tamanho="minimo"]) .balao-servico {
+.balao[data-curto="true"] .balao-resto {
   display: none;
+}
+
+/* Meia largura na semana: as duas linhas ficam para o nome */
+[data-dias="7"] .balao[data-curto="true"][data-dividido="true"] time {
+  display: none;
+}
+
+[data-dias="7"] .balao[data-curto="true"][data-dividido="true"] strong {
+  -webkit-line-clamp: 2;
+}
+
+[data-dias="7"] .balao[data-dividido="true"] button {
+  padding-inline: 0.35rem 0.1rem;
+}
+
+.balao[data-muitas="true"] {
+  display: none;
+}
+
+.juntos-nomes {
+  display: flex;
+  flex-flow: column wrap;
+  flex: 1 1 0 !important;
+  min-height: 0;
+  column-gap: 2rem;
+  overflow: hidden;
+}
+
+.juntos-nomes span {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 [data-dias="1"] .balao {
@@ -361,6 +402,10 @@
 
 [data-dias="1"] .balao strong {
   font-size: 1.25rem;
+}
+
+[data-dias="1"] .balao[data-dividido="true"] button {
+  padding-inline: 0.6rem 0.25rem;
 }
 
 .colunas > .aviso {
@@ -605,7 +650,8 @@
 
 @media (max-width: 900px) {
   .painel-topo {
-    gap: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
     padding: 0.75rem 1rem;
   }
 
@@ -651,11 +697,11 @@
     padding-inline: 1rem;
   }
 
-  /* 100 px por hora: meia hora fica com 46 px de toque */
+  /* 6,25 rem (100 px) por hora: meia hora fica com 46 px de toque */
   .grade,
   .grade[data-dias="1"] {
-    --alto: 100px;
-    grid-template-columns: 60px minmax(0, 1fr);
+    --alto: 6.25rem;
+    grid-template-columns: 3.75rem minmax(0, 1fr);
     border-radius: 28px 28px 0 0;
   }
 
@@ -670,7 +716,12 @@
     gap: 0;
     padding: 0.4rem 0;
     border-radius: 18px;
-    font-size: 0.875rem;
+    font-size: min(0.875rem, 4.4vw);
+  }
+
+  /* Com letra ampliada, os sete dias continuam cabendo */
+  .dias b {
+    font-size: min(1.6rem, 6.8vw);
   }
 
   .dias i {
@@ -703,8 +754,41 @@
     display: none;
   }
 
+  .juntos {
+    display: none;
+  }
+
+  .balao[data-muitas="true"] {
+    display: block;
+  }
+
   .balao button {
     font-size: 1rem;
+  }
+
+  .balao strong {
+    -webkit-line-clamp: var(--linhas-cel);
+  }
+
+  [data-dias="1"] .balao:not([data-curto="true"]) button {
+    line-height: 1.15;
+  }
+
+  [data-dias="1"] .balao strong {
+    font-size: 1.15rem;
+  }
+
+  [data-dias="1"] .balao[data-dividido="true"] strong {
+    font-size: 1rem;
+  }
+
+  /* No celular a semana mostra um dia: meia largura ainda cabe hora e nome */
+  [data-dias="7"] .balao[data-curto="true"][data-dividido="true"] time {
+    display: block;
+  }
+
+  [data-dias="7"] .balao[data-curto="true"][data-dividido="true"] strong {
+    -webkit-line-clamp: 1;
   }
 
   [data-dias="1"] .balao[data-dividido="true"] .balao-dura {
@@ -728,7 +812,7 @@
   }
 
   .ficha-hora {
-    font-size: 4.25rem;
+    font-size: min(4.25rem, 20vw);
   }
 
   .mes {
@@ -738,7 +822,7 @@
 
   .mes-semana {
     padding: 0 0 0.4rem;
-    font-size: 0.875rem;
+    font-size: min(0.875rem, 4.4vw);
     text-align: center;
   }
 
@@ -748,6 +832,10 @@
     align-content: start;
     justify-items: center;
     padding: 0.35rem 0;
+  }
+
+  .mes-abrir {
+    font-size: min(1.375rem, 6.8vw);
   }
 
   .mes-dia ul {
@@ -762,6 +850,7 @@
     border-radius: 12px 12px 12px 0;
     background: var(--recebido);
     color: var(--tinta);
+    font-size: min(0.875rem, 4.4vw);
     font-weight: 800;
   }
 }

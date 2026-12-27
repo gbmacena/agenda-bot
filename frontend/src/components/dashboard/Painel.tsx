@@ -28,7 +28,7 @@ export function Painel() {
     getMonthDays,
     navigateDate,
     goToToday,
-  } = useCalendar();
+  } = useCalendar(agora);
   const {
     marcados,
     situacao,
@@ -49,7 +49,23 @@ export function Painel() {
     router.push("/");
   };
 
+  // O Voltar do navegador desfaz a abertura do dia
+  useEffect(() => {
+    const voltar = (e: PopStateEvent) => {
+      if (!e.state?.painel) return;
+      setViewMode(e.state.painel.modo);
+      setCurrentDate(e.state.painel.dia);
+    };
+    window.addEventListener("popstate", voltar);
+    return () => window.removeEventListener("popstate", voltar);
+  }, [setViewMode, setCurrentDate]);
+
   const abrirDia = (dia: Date) => {
+    window.history.replaceState(
+      { ...window.history.state, painel: { modo: viewMode, dia: currentDate } },
+      "",
+    );
+    window.history.pushState({ painel: { modo: "day", dia } }, "");
     setCurrentDate(dia);
     setViewMode("day");
     window.scrollTo({ top: 0 });

@@ -1,9 +1,17 @@
 import { useState, useCallback } from "react";
 import { ViewMode, CalendarDay } from "@/types";
+import { mesmoDia } from "@/lib/agenda";
 
-export function useCalendar() {
+export function useCalendar(agora: Date) {
   const [viewMode, setViewMode] = useState<ViewMode>("week");
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(agora);
+  const [hoje, setHoje] = useState(agora);
+
+  // Virou o dia com o painel aberto: quem estava em hoje acompanha, quem navegou fica
+  if (!mesmoDia(hoje, agora)) {
+    setHoje(agora);
+    if (mesmoDia(currentDate, hoje)) setCurrentDate(agora);
+  }
 
   const getWeekDays = useCallback(() => {
     const start = new Date(currentDate);

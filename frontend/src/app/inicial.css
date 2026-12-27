@@ -193,14 +193,14 @@
 
 .choque {
   position: relative;
-  height: 400px;
+  height: 25rem;
 }
 
 .choque > div {
   position: absolute;
   display: flex;
   width: 62%;
-  height: 210px;
+  height: 13.125rem;
   flex-direction: column;
   padding: 1rem 1.5rem;
   border-radius: 34px 34px 34px 0;
@@ -223,7 +223,7 @@
 
 .choque-pedido {
   z-index: 1;
-  top: 105px;
+  top: 6.5625rem;
   right: 0;
   border: 4px dashed var(--recusado);
   background: var(--contraste);
@@ -384,16 +384,17 @@
 
 @media (max-width: 760px) {
   .abertura {
-    --hora: 104px;
+    --hora: 6.5rem;
     --cabeca: 0px;
     grid-template-columns: minmax(0, 1fr);
   }
 
   .abertura h1 {
-    font-size: clamp(2.25rem, 10.5vw, 3.5rem);
+    font-size: min(clamp(2.25rem, 10.5vw, 3.5rem), 13vw);
   }
 
   .abertura-topo {
+    flex-wrap: wrap;
     grid-column: 1;
     padding-top: 0.9rem;
   }
@@ -427,7 +428,7 @@
     grid-column: 1;
     grid-row: auto;
     --inicio: 2;
-    height: 330px;
+    height: 20.625rem;
     overflow: clip;
     overflow-clip-margin: 0;
     border-radius: 28px 28px 0 0;
@@ -455,7 +456,7 @@
   }
 
   .tarde-balao.novo b {
-    font-size: 2.35rem;
+    font-size: min(2.35rem, 12vw);
   }
 
   .tarde-balao.novo strong {
@@ -475,11 +476,19 @@
   }
 
   .choque {
-    height: 440px;
+    height: 27.5rem;
   }
 
   .choque > div {
     width: 78%;
+  }
+
+  .choque b {
+    font-size: min(3.25rem, 16vw);
+  }
+
+  .inicial h2 {
+    font-size: min(2.25rem, 13vw);
   }
 
   .menu li {

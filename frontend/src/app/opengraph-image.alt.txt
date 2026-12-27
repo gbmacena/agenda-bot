@@ -1,1 +1,1 @@
-Conversa no WhatsApp à esquerda e, na agenda à direita, o horário das 14:30 marcado para João Silva.
+Logo do AgendaBot e a frase “Você responde no WhatsApp. O horário entra na agenda.” Ao lado, uma agenda com o horário das 14:30 marcado para João Silva, visita técnica.

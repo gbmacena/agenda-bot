@@ -1,6 +1,5 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Chegada, Entrar } from "@/components/auth/entrar";
+import { Entrar } from "@/components/auth/entrar";
 import { Moldura } from "@/components/auth/moldura";
 
 export const metadata: Metadata = {
@@ -20,9 +19,6 @@ export default function LoginPage() {
       apoio="Seus horários estão no painel."
       recado={<p>Marcou na conversa, apareceu na agenda.</p>}
     >
-      <Suspense>
-        <Chegada />
-      </Suspense>
       <Entrar />
     </Moldura>
   );

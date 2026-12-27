@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ViewMode, Schedule, CalendarDay } from "@/types";
 import { BOT } from "@/lib/bot";
 import {
@@ -10,6 +10,7 @@ import {
   diaPorExtenso,
   duracaoPorExtenso,
   emFaixas,
+  fimNaGrade,
   hora,
   horasDaGrade,
   intervalo,
@@ -40,32 +41,37 @@ interface BalaoProps {
   faixa: number;
   faixas: number;
   primeira: number;
+  modo: "day" | "week";
   onOpen: (balao: HTMLElement) => void;
 }
 
+/** Em rem, as mesmas medidas do painel.css: altura da hora, linha do horário e linha do nome. */
+const MEDIDAS = {
+  week: { pc: [5.25, 1.05, 1.05], cel: [6.25, 1.2, 1.2] },
+  day: { pc: [5.75, 1.26, 1.5], cel: [6.25, 1.21, 1.33] },
+};
+
+/** Quantas linhas de nome cabem no balão, sempre pelo menos uma. */
+const linhasDoNome = ([alto, linhaHora, linhaNome]: number[], min: number) =>
+  Math.max(1, Math.floor(((min / 60) * alto - 0.75 - linhaHora) / linhaNome));
+
 /** O atendimento é um balão de conversa com a altura da sua duração. */
-function Balao({ s, faixa, faixas, primeira, onOpen }: BalaoProps) {
+function Balao({ s, faixa, faixas, primeira, modo, onOpen }: BalaoProps) {
   const { inicio, duracao, fim } = intervalo(s);
-  const tamanho =
-    duracao < 30
-      ? "minimo"
-      : duracao < 45
-        ? "curto"
-        : duracao < 60
-          ? "medio"
-          : duracao < 90
-            ? "longo"
-            : "cheio";
+  const altura = fimNaGrade(s) - inicio;
   return (
     <li
       className="balao"
-      data-tamanho={tamanho}
+      data-muitas={modo === "week" && faixas > 2}
+      data-curto={altura < 45}
       data-cancelado={cancelado(s)}
       data-dividido={faixas > 1}
       style={
         {
           "--de": (inicio - primeira * 60) / 60,
-          "--dura": duracao / 60,
+          "--dura": altura / 60,
+          "--linhas-pc": linhasDoNome(MEDIDAS[modo].pc, altura),
+          "--linhas-cel": linhasDoNome(MEDIDAS[modo].cel, altura),
           "--faixa": faixa,
           "--faixas": faixas,
         } as React.CSSProperties
@@ -92,7 +98,53 @@ function Balao({ s, faixa, faixas, primeira, onOpen }: BalaoProps) {
           </span>
         </time>
         <strong>{s.clientName}</strong>
-        {s.service && <span className="balao-servico">{s.service}</span>}
+        <span className="balao-resto">
+          {s.service && <span className="balao-servico">{s.service}</span>}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+interface JuntosProps {
+  lista: Schedule[];
+  primeira: number;
+  dia: Date;
+  onOpen: () => void;
+}
+
+/** Três ou mais atendimentos cruzados na semana: um balão só, que abre o dia. */
+function Juntos({ lista, primeira, dia, onOpen }: JuntosProps) {
+  const inicio = intervalo(lista[0]).inicio;
+  const fim = Math.max(...lista.map((s) => intervalo(s).fim));
+  const altura = Math.max(...lista.map(fimNaGrade)) - inicio;
+  return (
+    <li
+      className="balao juntos"
+      style={
+        {
+          "--de": (inicio - primeira * 60) / 60,
+          "--dura": altura / 60,
+          "--faixa": 0,
+          "--faixas": 1,
+          "--linhas-pc": 1,
+        } as React.CSSProperties
+      }
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`Abrir ${diaPorExtenso(dia)}. ${contar(lista.length)} das ${hora(inicio)} às ${hora(fim)}: ${lista.map((s) => s.clientName).join(", ")}`}
+      >
+        <time>
+          {hora(inicio)} às {hora(fim)}
+        </time>
+        <strong>{contar(lista.length)}</strong>
+        <span className="juntos-nomes">
+          {lista.map((s) => (
+            <span key={s.id}>{s.clientName}</span>
+          ))}
+        </span>
       </button>
     </li>
   );
@@ -242,18 +294,35 @@ export function CalendarView({
           >
             {listas[i].length > 0 && (
               <ul aria-label={diaPorExtenso(d)}>
-                {emFaixas(listas[i]).map(({ s, faixa, faixas }) => (
-                  <Balao
-                    key={s.id}
-                    s={s}
-                    faixa={faixa}
-                    faixas={faixas}
-                    primeira={horas[0]}
-                    onOpen={(balao) =>
-                      setAberto({ s, hoje: mesmoDia(d, today), balao })
-                    }
-                  />
-                ))}
+                {emFaixas(listas[i]).map((grupo) => {
+                  const juntar =
+                    viewMode === "week" && grupo[0].faixas > 2 && !!onOpenDay;
+                  return (
+                    <Fragment key={grupo[0].s.id}>
+                      {juntar && (
+                        <Juntos
+                          lista={grupo.map(({ s }) => s)}
+                          primeira={horas[0]}
+                          dia={d}
+                          onOpen={() => onOpenDay(d)}
+                        />
+                      )}
+                      {grupo.map(({ s, faixa, faixas }) => (
+                        <Balao
+                          key={s.id}
+                          s={s}
+                          faixa={faixa}
+                          faixas={faixas}
+                          primeira={horas[0]}
+                          modo={viewMode}
+                          onOpen={(balao) =>
+                            setAberto({ s, hoje: mesmoDia(d, today), balao })
+                          }
+                        />
+                      ))}
+                    </Fragment>
+                  );
+                })}
               </ul>
             )}
             {viewMode === "week" && !semanaVazia && listas[i].length === 0 && (

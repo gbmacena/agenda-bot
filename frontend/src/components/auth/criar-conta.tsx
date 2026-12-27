@@ -25,7 +25,7 @@ import { Moldura, type Fala } from "./moldura";
 
 const registerSchema = z
   .object({
-    name: z.string().min(2, "Escreva seu nome, com pelo menos 2 letras."),
+    name: z.string().trim().min(2, "Escreva seu nome, com pelo menos 2 letras."),
     email: z
       .string()
       .email("Escreva o e-mail completo, como nome@exemplo.com."),
@@ -39,7 +39,10 @@ const registerSchema = z
       .refine((v) => v.length === 12 || v.length === 13, {
         message: "Confira o número: são 55, o DDD e mais 8 ou 9 dígitos.",
       }),
-    password: z.string().min(6, "Use pelo menos 6 caracteres."),
+    password: z
+      .string()
+      .min(6, "Use pelo menos 6 caracteres.")
+      .refine((v) => v.trim(), "A senha não pode ter só espaços."),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -133,7 +136,11 @@ export function CriarConta() {
     >
       <Form {...form}>
         <form
-          onSubmit={(e) => form.handleSubmit(onSubmit)(e)}
+          onSubmit={(e) => {
+            if (enviando) return e.preventDefault();
+            setFalha("");
+            form.handleSubmit(onSubmit)(e);
+          }}
           className="ficha-acesso"
           noValidate
         >
