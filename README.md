@@ -2,17 +2,17 @@
 
 Um sistema completo de agendamento automatizado via WhatsApp, desenvolvido com tecnologias modernas para facilitar o gerenciamento de horários e clientes.
 
-## � Previews
+## 🖼️ Telas
 
-### Tela Principal
+### Página inicial
 
-![Landing Page Preview](./previews/landing-page.png)
+![Página inicial: a conversa com o bot vira horário na agenda](./previews/landing-page.png)
 
-### Dashboard Administrativo
+### Painel da semana
 
-![Dashboard Preview](./previews/dashboard.png)
+![Painel com os horários da semana e os próximos atendimentos](./previews/dashboard.png)
 
-## �🚀 Tecnologias Utilizadas
+## 🚀 Tecnologias utilizadas
 
 ### Frontend
 
@@ -44,17 +44,19 @@ Um sistema completo de agendamento automatizado via WhatsApp, desenvolvido com t
 
 ## 📋 Funcionalidades
 
-### Para Clientes
+### No WhatsApp
 
-- ✅ Agendamento via WhatsApp
-- ✅ Consulta de agendamentos
-- ✅ Cancelamento de agendamentos
-- ✅ Interface conversacional intuitiva
+Quem conversa com o bot é o dono da agenda, pelo número cadastrado na conta.
 
-### Para Administradores
+- ✅ Marcar horário respondendo cliente, serviço, data, hora e duração
+- ✅ Recusar horário que cruza com outro já marcado
+- ✅ Consultar os próximos agendamentos
+- ✅ Cancelar agendamento
 
-- ✅ Dashboard completo
-- ✅ Visualização de agendamentos
+### No painel
+
+- ✅ Agenda por dia, semana e mês
+- ✅ Próximos horários e detalhes de cada atendimento
 
 ## 🏗️ Arquitetura
 
@@ -148,9 +150,9 @@ npm run test
 ## 📱 Uso do Bot
 
 1. Inicie o bot e escaneie o QR Code
-2. Envie "Oi" para qualquer número não cadastrado
-3. Receba instruções para criar conta
-4. Após cadastro, use comandos como:
+2. Crie sua conta no site com o número do seu WhatsApp
+3. Desse número, envie "Oi" para o número conectado ao bot
+4. Responda com o número da opção:
    - "1" - Agendar horário
    - "2" - Ver agendamentos
    - "3" - Cancelar agendamento
