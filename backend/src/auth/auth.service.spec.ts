@@ -52,7 +52,6 @@ describe('AuthService', () => {
       const result = await service.register(dto);
 
       expect(bcrypt.hash).toHaveBeenCalledWith(dto.password, 10);
-      // @ts-ignore
       expect(prisma.user.create).toHaveBeenCalledWith({
         data: {
           name: dto.name,
