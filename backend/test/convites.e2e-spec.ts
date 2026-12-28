@@ -190,6 +190,16 @@ describe('link do cliente', () => {
     expect((await aceitar(p.para!)).erro.motivo).toBe('RESOLVIDO');
   });
 
+  it('confirmado e depois bloqueado de novo: o link antigo não diz que vale', async () => {
+    await aceitar(p.para!);
+    await fecharDia(eu, p.para!.dia);
+
+    expect((await pedir('get', token())).dados).toMatchObject({
+      estado: 'RESOLVIDA',
+      lugar: null,
+    });
+  });
+
   it('link torto, inexistente ou antigo: sempre o mesmo 404', async () => {
     const nova = (await pedir('get', token())).dados.opcoes[0];
     const velho = token();

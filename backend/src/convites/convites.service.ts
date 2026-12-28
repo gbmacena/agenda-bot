@@ -157,8 +157,11 @@ async function mostrar(
   agora: Date,
 ): Promise<ConviteSaida> {
   let estado = statusDe(p, agora);
-  // Aceito e depois desmarcado: não dá para dizer que está marcado
-  if (estado === 'ACEITA' && p.horario.status === 'CANCELADO') {
+  // Aceito e depois desmarcado ou bloqueado: não dá para dizer que está marcado
+  if (
+    estado === 'ACEITA' &&
+    ['CANCELADO', 'SUSPENSO'].includes(p.horario.status)
+  ) {
     estado = 'RESOLVIDA';
   }
   const esperando = estado === 'AGUARDANDO';
