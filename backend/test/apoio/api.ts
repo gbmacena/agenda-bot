@@ -17,7 +17,8 @@ export async function subirApi() {
   }).compile();
   const app: INestApplication<App> = modulo.createNestApplication();
   configurarApp(app);
-  await app.init();
+  // Já ouvindo: o supertest não abre e fecha o servidor a cada pedido
+  await app.listen(0, '127.0.0.1');
   const prisma = new PrismaClient();
 
   return {

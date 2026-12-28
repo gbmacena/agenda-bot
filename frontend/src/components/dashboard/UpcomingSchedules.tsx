@@ -1,6 +1,6 @@
-import { Schedule } from "@/types";
+import { Horario } from "@/types";
 import {
-  dataDoAtendimento,
+  comoData,
   diaPorExtenso,
   hora,
   intervalo,
@@ -9,7 +9,7 @@ import {
 } from "@/lib/agenda";
 
 interface UpcomingSchedulesProps {
-  schedules: Schedule[];
+  schedules: Horario[];
   agora: Date;
 }
 
@@ -18,8 +18,8 @@ export function UpcomingSchedules({ schedules, agora }: UpcomingSchedulesProps) 
   const amanha = new Date(agora);
   amanha.setDate(amanha.getDate() + 1);
 
-  const quando = (s: Schedule) => {
-    const dia = dataDoAtendimento(s);
+  const quando = (s: Horario) => {
+    const dia = comoData(s.dia);
     const { inicio, fim } = intervalo(s);
     if (mesmoDia(dia, agora))
       return inicio <= agora.getHours() * 60 + agora.getMinutes()
@@ -35,9 +35,9 @@ export function UpcomingSchedules({ schedules, agora }: UpcomingSchedulesProps) 
       <ul>
         {proximos.map((s) => (
           <li key={s.id}>
-            <time>{s.startTime}</time>
-            <strong>{s.clientName}</strong>
-            {s.service && <span>{s.service}</span>}
+            <time>{s.hora}</time>
+            <strong>{s.cliente.nome}</strong>
+            {s.servico.nome && <span>{s.servico.nome}</span>}
             <span className="proximos-dia">{quando(s)}</span>
           </li>
         ))}

@@ -1,5 +1,5 @@
 import { chaveDoDia } from "@/lib/agenda";
-import { Schedule } from "@/types";
+import { Horario } from "@/types";
 
 /** Semana de exemplo mostrada na página inicial. */
 export const HOJE_EXEMPLO = new Date(2026, 11, 9);
@@ -23,22 +23,21 @@ const linhas: [number, string, number, string, string][] = [
   [5, "09:00", 120, "Joana Prado", "Visita técnica"],
 ];
 
-export function exemploDoDia(dia: Date): Schedule[] {
+export function exemploDoDia(dia: Date): Horario[] {
   const i = SEMANA_EXEMPLO.findIndex(
     (d) => d.toDateString() === dia.toDateString(),
   );
   return linhas
     .filter(([d]) => d === i)
-    .map(([d, startTime, duration, clientName, service]) => ({
-      id: `${d}-${startTime}`,
-      userId: "exemplo",
-      clientName,
-      service,
-      date: chaveDoDia(dia),
-      startTime,
-      endTime: "",
-      duration,
-      createdAt: "",
-      updatedAt: "",
+    .map(([d, hora, duracaoMin, nome, servico]) => ({
+      id: `${d}-${hora}`,
+      dia: chaveDoDia(dia),
+      hora,
+      duracaoMin,
+      status: "AGENDADO",
+      precoCentavos: null,
+      conflitoAntigo: false,
+      cliente: { id: nome, nome, telefone: null },
+      servico: { id: servico, nome: servico },
     }));
 }

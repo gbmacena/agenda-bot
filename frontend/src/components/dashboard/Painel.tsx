@@ -6,7 +6,8 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Digitando } from "@/components/digitando";
 import { Logo } from "@/components/logo";
-import { useAgora, useCalendar, useSchedules } from "@/hooks";
+import { useAgora, useCalendar, useHorarios } from "@/hooks";
+import { chaveDoDia } from "@/lib/agenda";
 import { useAuth } from "@/lib/auth";
 import {
   StatisticsCards,
@@ -29,19 +30,17 @@ export function Painel() {
     navigateDate,
     goToToday,
   } = useCalendar(agora);
-  const {
-    marcados,
-    situacao,
-    erro,
-    loadSchedules,
-    retry,
-    getSchedulesForDate,
-  } = useSchedules();
   const weekDays = getWeekDays();
-
-  useEffect(() => {
-    loadSchedules();
-  }, [loadSchedules]);
+  const monthDays = getMonthDays();
+  const [de, ate] =
+    viewMode === "month"
+      ? [monthDays[0].date, monthDays[monthDays.length - 1].date]
+      : [weekDays[0], weekDays[6]];
+  const { proximos, situacao, erro, tentarDeNovo, doDia, trocando } = useHorarios(
+    chaveDoDia(de),
+    chaveDoDia(ate),
+    chaveDoDia(agora),
+  );
 
   const handleLogout = () => {
     logout();
@@ -107,7 +106,7 @@ export function Painel() {
                 <p>
                   {erro} Isso não quer dizer que ela esteja vazia.
                 </p>
-                <button type="button" className="botao" onClick={retry}>
+                <button type="button" className="botao" onClick={tentarDeNovo}>
                   Tentar de novo
                 </button>
               </div>
@@ -119,15 +118,16 @@ export function Painel() {
                 viewMode={viewMode}
                 currentDate={currentDate}
                 weekDays={weekDays}
-                monthDays={getMonthDays()}
+                monthDays={monthDays}
                 today={agora}
                 onPickDate={setCurrentDate}
                 onOpenDay={abrirDia}
-                getSchedulesForDate={getSchedulesForDate}
+                esperando={trocando}
+                getSchedulesForDate={doDia}
               />
               <aside className="painel-lado">
-                <StatisticsCards schedules={marcados} agora={agora} />
-                <UpcomingSchedules schedules={marcados} agora={agora} />
+                <StatisticsCards schedules={proximos} agora={agora} />
+                <UpcomingSchedules schedules={proximos} agora={agora} />
               </aside>
             </>
           )}

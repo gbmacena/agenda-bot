@@ -5,10 +5,10 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Schedule } from "@/types";
+import { Horario } from "@/types";
 import {
   cancelado,
-  dataDoAtendimento,
+  comoData,
   diaPorExtenso,
   duracaoPorExtenso,
   hora,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/agenda";
 
 interface ScheduleDetailsProps {
-  schedule: Schedule | null;
+  schedule: Horario | null;
   hoje: boolean;
   /** Balão que abriu os detalhes: recebe o foco de volta ao fechar. */
   voltarPara?: HTMLElement;
@@ -44,15 +44,15 @@ export function ScheduleDetails({
           voltarPara?.focus();
         }}
       >
-        <p className="ficha-hora">{s.startTime}</p>
-        <DialogTitle className="ficha-nome">{s.clientName}</DialogTitle>
+        <p className="ficha-hora">{s.hora}</p>
+        <DialogTitle className="ficha-nome">{s.cliente.nome}</DialogTitle>
         <DialogDescription className="ficha-servico">
-          {s.service || "Serviço não informado"}
+          {s.servico.nome}
         </DialogDescription>
         <p>
-          {s.date && (
+          {s.dia && (
             <span className="ficha-dia">
-              {diaPorExtenso(dataDoAtendimento(s))}
+              {diaPorExtenso(comoData(s.dia))}
             </span>
           )}
           Até {hora(fim)}, {duracaoPorExtenso(duracao)}

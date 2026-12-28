@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { ViewMode, Schedule, CalendarDay } from "@/types";
+import { ViewMode, Horario, CalendarDay } from "@/types";
 import { BOT } from "@/lib/bot";
 import {
   cancelado,
@@ -30,14 +30,16 @@ interface CalendarViewProps {
   onPickDate: (date: Date) => void;
   /** Abre a visão de um dia. Sem isso, os dias do computador não são botões. */
   onOpenDay?: (date: Date) => void;
-  getSchedulesForDate: (date: Date) => Schedule[];
+  getSchedulesForDate: (date: Date) => Horario[];
+  /** O período mudou e os horários dele ainda não chegaram. */
+  esperando?: boolean;
 }
 
-const contarMarcados = (lista: Schedule[]) =>
+const contarMarcados = (lista: Horario[]) =>
   contar(lista.filter((s) => !cancelado(s)).length);
 
 interface BalaoProps {
-  s: Schedule;
+  s: Horario;
   faixa: number;
   faixas: number;
   primeira: number;
@@ -82,24 +84,24 @@ function Balao({ s, faixa, faixas, primeira, modo, onOpen }: BalaoProps) {
         onClick={(e) => onOpen(e.currentTarget)}
         aria-haspopup="dialog"
         aria-label={[
-          `${s.startTime} às ${hora(fim)}`,
-          s.clientName,
-          s.service,
+          `${s.hora} às ${hora(fim)}`,
+          s.cliente.nome,
+          s.servico.nome,
           cancelado(s) && "cancelado",
         ]
           .filter(Boolean)
           .join(", ")}
       >
         <time>
-          {s.startTime}
+          {s.hora}
           <span className="balao-dura">
             {" "}
             às {hora(fim)}, {duracaoPorExtenso(duracao)}
           </span>
         </time>
-        <strong>{s.clientName}</strong>
+        <strong>{s.cliente.nome}</strong>
         <span className="balao-resto">
-          {s.service && <span className="balao-servico">{s.service}</span>}
+          {s.servico.nome && <span className="balao-servico">{s.servico.nome}</span>}
         </span>
       </button>
     </li>
@@ -107,7 +109,7 @@ function Balao({ s, faixa, faixas, primeira, modo, onOpen }: BalaoProps) {
 }
 
 interface JuntosProps {
-  lista: Schedule[];
+  lista: Horario[];
   primeira: number;
   dia: Date;
   onOpen: () => void;
@@ -134,7 +136,7 @@ function Juntos({ lista, primeira, dia, onOpen }: JuntosProps) {
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Abrir ${diaPorExtenso(dia)}. ${contar(lista.length)} das ${hora(inicio)} às ${hora(fim)}: ${lista.map((s) => s.clientName).join(", ")}`}
+        aria-label={`Abrir ${diaPorExtenso(dia)}. ${contar(lista.length)} das ${hora(inicio)} às ${hora(fim)}: ${lista.map((s) => s.cliente.nome).join(", ")}`}
       >
         <time>
           {hora(inicio)} às {hora(fim)}
@@ -142,7 +144,7 @@ function Juntos({ lista, primeira, dia, onOpen }: JuntosProps) {
         <strong>{contar(lista.length)}</strong>
         <span className="juntos-nomes">
           {lista.map((s) => (
-            <span key={s.id}>{s.clientName}</span>
+            <span key={s.id}>{s.cliente.nome}</span>
           ))}
         </span>
       </button>
@@ -178,15 +180,16 @@ export function CalendarView({
   onPickDate,
   onOpenDay,
   getSchedulesForDate,
+  esperando = false,
 }: CalendarViewProps) {
   const [aberto, setAberto] = useState<{
-    s: Schedule;
+    s: Horario;
     hoje: boolean;
     balao: HTMLElement;
   } | null>(null);
 
   if (viewMode === "month") {
-    const vazio = monthDays.every(
+    const vazio = !esperando && monthDays.every(
       ({ date, isCurrentMonth }) =>
         !isCurrentMonth || getSchedulesForDate(date).length === 0,
     );
@@ -225,7 +228,7 @@ export function CalendarView({
                   <ul>
                     {lista.slice(0, lista.length > 3 ? 2 : 3).map((s) => (
                       <li key={s.id}>
-                        <time>{s.startTime}</time> {s.clientName}
+                        <time>{s.hora}</time> {s.cliente.nome}
                       </li>
                     ))}
                     {lista.length > 3 && <li>mais {lista.length - 2}</li>}
@@ -245,7 +248,7 @@ export function CalendarView({
     return viewMode === "day" ? lista : semCanceladoCoberto(lista);
   });
   const horas = horasDaGrade(listas.flat());
-  const semanaVazia = listas.every((l) => l.length === 0);
+  const semanaVazia = !esperando && listas.every((l) => l.length === 0);
 
   const escolher = (d: Date) => {
     const celular = window.matchMedia("(max-width: 900px)").matches;
@@ -325,7 +328,7 @@ export function CalendarView({
                 })}
               </ul>
             )}
-            {viewMode === "week" && !semanaVazia && listas[i].length === 0 && (
+            {viewMode === "week" && !esperando && !semanaVazia && listas[i].length === 0 && (
               <p className="aviso so-celular">Nada marcado neste dia.</p>
             )}
           </div>

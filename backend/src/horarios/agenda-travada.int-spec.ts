@@ -1,7 +1,7 @@
 import { Conflito } from '../common/conflito';
 import { instante } from '../common/datas';
 import { PrismaService } from '../prisma/prisma.service';
-import { cancelarHorario, marcarHorario } from '../schedule/marcar-horario';
+import { cancelarHorario, marcarHorario } from '../bot/marcar-pelo-nome';
 import { criarConta, gravarHorario } from '../../test/apoio/conta';
 import { comAgendaTravada } from './agenda-travada';
 

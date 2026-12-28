@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { agoraNoBrasil, diaISO, instante, noBrasil } from '../common/datas';
-import { cancelarHorario, marcarHorario } from '../schedule/marcar-horario';
+import { cancelarHorario, marcarHorario } from './marcar-pelo-nome';
 import { IScheduleService } from './types';
 
 @Injectable()

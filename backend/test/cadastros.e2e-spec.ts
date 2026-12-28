@@ -222,6 +222,12 @@ describe('cadastros', () => {
       ]);
     });
 
+    it('conta nova começa pela versão que já valia', async () => {
+      const { dados } = await eu.pedir('get', '/expediente');
+      expect(dados.futura).toBeNull();
+      expect(dados.atual.dias).toHaveLength(7);
+    });
+
     it('aceita semana sem nenhum dia de trabalho', async () => {
       const { dados } = await eu.pedir('put', '/expediente', {
         valeDesde: hoje,

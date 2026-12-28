@@ -4,6 +4,9 @@ export interface ApiResponse<T = unknown> {
   error?: {
     code: number;
     message: string;
+    /** Nos 409, o que impediu, como "OCUPADO". */
+    motivo?: string;
+    dados?: Record<string, unknown>;
     details?: Array<{
       field: string;
       errors: string[];
@@ -37,18 +40,24 @@ export interface User {
   createdAt: string;
 }
 
-export interface Schedule {
+export type StatusHorario =
+  | "AGENDADO"
+  | "SUSPENSO"
+  | "RESERVADO"
+  | "CANCELADO"
+  | "FALTOU";
+
+export interface Horario {
   id: string;
-  userId: string;
-  clientName: string;
-  service: string | null;
-  date: string;
-  startTime: string;
-  endTime: string;
-  duration: number | null;
-  status?: string;
-  createdAt: string;
-  updatedAt: string;
+  /** Como "2027-01-15" e "14:00", no fuso de São Paulo. */
+  dia: string;
+  hora: string;
+  duracaoMin: number;
+  status: StatusHorario;
+  precoCentavos: number | null;
+  conflitoAntigo: boolean;
+  cliente: { id: string; nome: string; telefone: string | null };
+  servico: { id: string; nome: string };
 }
 
 export type ViewMode = "day" | "week" | "month";

@@ -24,6 +24,27 @@ export class HorarioSaida {
   servico!: QuemSaida;
 }
 
+export class RetratoSaida {
+  dia!: string;
+  hora!: string;
+  duracaoMin!: number;
+  servico!: string | null;
+}
+
+export class MudancaSaida {
+  em!: Date;
+  /** PROFISSIONAL, CLIENTE ou SISTEMA */
+  autor!: string;
+  /** CRIADO, MOVIDO, CANCELADO, FALTOU, FALTA_DESFEITA, SUSPENSO ou IMPORTADO */
+  acao!: string;
+  de!: RetratoSaida | null;
+  para!: RetratoSaida | null;
+}
+
+export class HorarioAbertoSaida extends HorarioSaida {
+  historico!: MudancaSaida[];
+}
+
 export const comNomes = { cliente: true, servico: true } as const;
 
 type Completo = Horario & { cliente: Cliente; servico: Servico };

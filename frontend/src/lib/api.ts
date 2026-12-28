@@ -5,7 +5,7 @@ import {
   LoginData,
   AuthResponse,
   User,
-  Schedule,
+  Horario,
 } from "@/types";
 
 class ApiClient {
@@ -58,10 +58,13 @@ class ApiClient {
     return response.data;
   }
 
-  async getSchedules(): Promise<ApiResponse<Schedule[]>> {
-    const response: AxiosResponse<ApiResponse<Schedule[]>> =
-      await this.client.get("/schedule");
-    return response.data;
+  /** Os horários de um período, com o primeiro e o último dia incluídos. */
+  async getHorarios(de: string, ate: string): Promise<Horario[]> {
+    const response = await this.client.get<ApiResponse<Horario[]>>(
+      "/horarios",
+      { params: { de, ate } },
+    );
+    return response.data.data ?? [];
   }
 }
 

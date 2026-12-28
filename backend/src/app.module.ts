@@ -7,8 +7,8 @@ import { AuthModule } from './auth/auth.module';
 import { ClientesModule } from './clientes/clientes.module';
 import { ServicosModule } from './servicos/servicos.module';
 import { ExpedienteModule } from './expediente/expediente.module';
+import { HorariosModule } from './horarios/horarios.module';
 import { UserModule } from './user/user.module';
-import { ScheduleModule } from './schedule/schedule.module';
 import { BotModule } from './bot/bot.module';
 
 @Module({
@@ -24,7 +24,7 @@ import { BotModule } from './bot/bot.module';
     ClientesModule,
     ServicosModule,
     ExpedienteModule,
-    ScheduleModule,
+    HorariosModule,
     BotModule,
   ],
   controllers: [AppController],

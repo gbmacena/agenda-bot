@@ -1,6 +1,12 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { emMinutos, instante } from '../../src/common/datas';
+import {
+  agoraNoBrasil,
+  emMinutos,
+  instante,
+  somarDias,
+} from '../../src/common/datas';
+import { feriado } from '../../src/common/feriados';
 
 /** Uma conta por teste: eles rodam juntos no mesmo banco sem se misturar. */
 export function criarConta(prisma: PrismaClient, name = 'Marina Duarte') {
@@ -9,6 +15,15 @@ export function criarConta(prisma: PrismaClient, name = 'Marina Duarte') {
       name,
       email: `${randomUUID()}@exemplo.com`,
       password: 'sem-login',
+      // Todos os dias, das 8h às 18h: o teste não depende do dia em que roda
+      expedientes: {
+        create: [0, 1, 2, 3, 4, 5, 6].map((diaSemana) => ({
+          valeDesde: new Date('2020-01-01'),
+          diaSemana,
+          deMin: 480,
+          ateMin: 1080,
+        })),
+      },
     },
   });
 }
@@ -46,4 +61,11 @@ export async function gravarHorario(
       servicoId,
     },
   });
+}
+
+/** Um dia sem feriado, daqui a pelo menos tantos dias. */
+export function diaComum(daquiA: number) {
+  let dia = somarDias(agoraNoBrasil().dia, daquiA);
+  while (feriado(dia)) dia = somarDias(dia, 1);
+  return dia;
 }

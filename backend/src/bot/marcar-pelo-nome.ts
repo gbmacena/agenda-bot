@@ -27,17 +27,15 @@ export function marcarHorario(
     const fim = instante(dia, emMinutos(pedido.endTime));
     if (await quemOcupa(tx, pedido.userId, inicio, fim)) return null;
 
-    const duration = emMinutos(pedido.endTime) - emMinutos(pedido.startTime);
-    const { clienteId, servicoId } = await peloNome(tx, pedido, duration);
+    const duracaoMin = emMinutos(pedido.endTime) - emMinutos(pedido.startTime);
+    const { clienteId, servicoId } = await peloNome(tx, pedido, duracaoMin);
     const horario = await tx.horario.create({
       data: {
-        ...pedido,
+        userId: pedido.userId,
         clienteId,
         servicoId,
         inicio,
         fim,
-        date: new Date(dia),
-        duration,
       },
     });
     await registrar(
