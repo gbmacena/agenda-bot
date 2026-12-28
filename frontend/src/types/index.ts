@@ -219,3 +219,21 @@ export interface Bloqueio {
   motivo: string | null;
   planoId: string | null;
 }
+
+export interface LugarDoConvite {
+  dia: string;
+  hora: string;
+}
+
+/** O que o link do cliente mostra. */
+export interface ConviteAberto {
+  estado: StatusProposta;
+  quem: string;
+  whatsapp: string | null;
+  servico: string;
+  duracaoMin: number;
+  antes: LugarDoConvite;
+  lugar: LugarDoConvite | null;
+  venceEm: string | null;
+  opcoes: LugarDoConvite[];
+}

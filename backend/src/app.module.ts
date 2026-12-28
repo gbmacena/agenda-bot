@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ConvitesModule } from './convites/convites.module';
 import { PlanosModule } from './planos/planos.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
@@ -14,7 +15,7 @@ import { BotModule } from './bot/bot.module';
 
 @Module({
   imports: [
-    // Vale só onde há ThrottlerGuard: login e cadastro
+    // Vale só onde há ThrottlerGuard: login, cadastro e o link do cliente
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60_000, limit: 10 }],
       errorMessage: 'Muitas tentativas. Espere um minuto e tente de novo.',
@@ -23,6 +24,7 @@ import { BotModule } from './bot/bot.module';
     AuthModule,
     SugestoesModule,
     PlanosModule,
+    ConvitesModule,
     UserModule,
     ClientesModule,
     ServicosModule,

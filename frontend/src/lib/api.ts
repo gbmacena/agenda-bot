@@ -10,10 +10,12 @@ import {
   Cliente,
   ClienteAberto,
   ClienteDaLista,
+  ConviteAberto,
   DiaDeTrabalho,
   Expediente,
   Horario,
   HorarioAberto,
+  LugarDoConvite,
   Opcao,
   PlanoAberto,
   Simulacao,
@@ -132,6 +134,13 @@ class ApiClient {
     this.pedir<Opcao[]>("get", `/propostas/${propostaId}/opcoes`);
   reservar = (propostaId: string, lugar: { dia: string; hora: string }) =>
     this.pedir<PlanoAberto>("post", `/propostas/${propostaId}/reserva`, lugar);
+
+  getConvite = (token: string) =>
+    this.pedir<ConviteAberto>("get", `/convites/${encodeURIComponent(token)}`);
+  aceitarConvite = (token: string, lugar: LugarDoConvite) =>
+    this.pedir<ConviteAberto>("post", `/convites/${token}/aceite`, lugar);
+  recusarConvite = (token: string) =>
+    this.pedir<ConviteAberto>("post", `/convites/${token}/recusa`);
 
   getBloqueios = (de: string, ate: string) =>
     this.pedir<Bloqueio[]>("get", `/bloqueios?de=${de}&ate=${ate}`);
