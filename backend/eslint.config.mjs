@@ -34,7 +34,7 @@ export default tseslint.config(
   },
   {
     // Os testes ficam fora do tsconfig
-    files: ['**/*spec.ts'],
+    files: ['**/*spec.ts', 'test/**/*.ts'],
     extends: [tseslint.configs.disableTypeChecked],
   },
 );
