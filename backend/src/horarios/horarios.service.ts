@@ -96,7 +96,10 @@ export class HorariosService {
         min: emMinutos(dto.hora),
         duracao: dto.duracaoMin ?? servico.duracaoMin,
       });
-      await conferirLugar(tx, userId, lugar, agora, dto);
+      await conferirLugar(tx, userId, lugar, agora, {
+        mesmoAssim: dto.mesmoAssim,
+        cliente,
+      });
       const horario = await tx.horario.create({
         data: {
           userId,
@@ -148,6 +151,7 @@ export class HorariosService {
         await conferirLugar(tx, userId, lugar, agora, {
           mesmoAssim: dto.mesmoAssim,
           menos: [id],
+          cliente: antes.cliente,
         });
       }
 

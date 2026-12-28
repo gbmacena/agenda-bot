@@ -13,6 +13,7 @@ import {
   Horario,
   HorarioAberto,
   Servico,
+  Sugestoes,
 } from "@/types";
 
 class ApiClient {
@@ -94,6 +95,13 @@ class ApiClient {
     this.pedir<Horario>("put", `/horarios/${id}/falta`);
   desfazerFalta = (id: string) =>
     this.pedir<Horario>("delete", `/horarios/${id}/falta`);
+
+  getSugestoes = (dados: {
+    clienteId: string;
+    servicoId: string;
+    aPartirDe: string;
+  }) =>
+    this.pedir<Sugestoes>("get", `/sugestoes?${new URLSearchParams(dados)}`);
 
   getClientes = (arquivados = false) =>
     this.pedir<ClienteDaLista[]>("get", "/clientes", { arquivados });

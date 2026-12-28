@@ -309,6 +309,58 @@
   background: var(--recebido-claro);
 }
 
+/* Melhores horários */
+.opcoes {
+  display: grid;
+  min-width: 0;
+  border: 0;
+}
+
+.opcoes legend {
+  padding-bottom: 0.4rem;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.opcao {
+  display: grid;
+  min-height: 48px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 20px 20px 20px 4px;
+  cursor: pointer;
+}
+
+.opcao:hover {
+  background: var(--recebido-claro);
+}
+
+.opcao:has(input:checked) {
+  background: var(--recebido);
+}
+
+.opcao input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--enviado);
+}
+
+.opcao strong {
+  display: block;
+  font-weight: 800;
+}
+
+.motivo {
+  display: block;
+  line-height: 1.35;
+}
+
+.motivo[data-contra="true"] {
+  font-weight: 700;
+}
+
 /* Não deu para usar o lugar escolhido */
 .recusado {
   padding: 0.9rem 1.1rem 0.4rem;

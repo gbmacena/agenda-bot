@@ -126,3 +126,22 @@ export interface Mudanca {
 export interface HorarioAberto extends Horario {
   historico: Mudanca[];
 }
+
+export interface Motivo {
+  codigo: string;
+  texto: string;
+  contra: boolean;
+}
+
+/** Um lugar sugerido na agenda. */
+export interface Opcao {
+  dia: string;
+  hora: string;
+  motivos: Motivo[];
+}
+
+export interface Sugestoes {
+  opcoes: Opcao[];
+  /** Até que dia se procurou. */
+  ate: string;
+}

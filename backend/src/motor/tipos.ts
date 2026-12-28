@@ -22,11 +22,13 @@ export interface Agenda {
 export interface Pedido {
   id: string;
   clienteId: string;
-  /** O primeiro nome, para o motivo. */
   nome: string;
   duracao: number;
-  /** MARCAR parte do dia desejado e do hábito. MOVER parte do horário que já existe. */
-  tipo: 'MARCAR' | 'MOVER';
+  /**
+   * De onde vem o dia e a hora de referência. MARCAR: do dia desejado e do
+   * hábito. MOVER: do horário que já existe. DESEJADO: do lugar que se tentou.
+   */
+  tipo: 'MARCAR' | 'MOVER' | 'DESEJADO';
   dia: Dia;
   min?: number;
   /** 0 domingo a 6 sábado */

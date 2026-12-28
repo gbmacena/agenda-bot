@@ -7,6 +7,7 @@ import { ServicosModule } from './servicos/servicos.module';
 import { ExpedienteModule } from './expediente/expediente.module';
 import { HorariosModule } from './horarios/horarios.module';
 import { SaudeController } from './saude/saude.controller';
+import { SugestoesModule } from './sugestoes/sugestoes.module';
 import { UserModule } from './user/user.module';
 import { BotModule } from './bot/bot.module';
 
@@ -19,6 +20,7 @@ import { BotModule } from './bot/bot.module';
     }),
     PrismaModule,
     AuthModule,
+    SugestoesModule,
     UserModule,
     ClientesModule,
     ServicosModule,

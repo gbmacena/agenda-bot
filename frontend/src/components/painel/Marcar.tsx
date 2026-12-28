@@ -1,17 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useDados } from "@/hooks";
 import { duracaoPorExtenso } from "@/lib/agenda";
+import { hojeEmSaoPaulo } from "@/lib/agora";
 import { apiClient } from "@/lib/api";
 import { ErroLido } from "@/lib/erros";
 import { diaComSemana, reais } from "@/lib/texto";
-import { Horario } from "@/types";
+import { Horario, Opcao } from "@/types";
 import { Campo } from "./Campo";
 import { EscolherCliente } from "./EscolherCliente";
 import { FormServico } from "./FormServico";
 import { Acoes, Janela } from "./Janela";
+import { Opcoes } from "./Opcoes";
 import { conferirQuando, Quando, type DiaEHora } from "./Quando";
 import { Recusado } from "./Recusado";
 import { useEnvio } from "./useEnvio";
@@ -36,7 +38,10 @@ export function Marcar({ quando, cliente, onClose, onMarcado }: MarcarProps) {
   const { dados, erro, recarregar } = useDados(buscarCadastros);
   const [quem, setQuem] = useState(cliente ?? null);
   const [escolhido, setEscolhido] = useState("");
-  const [lugar, setLugar] = useState(quando ?? { dia: "", hora: "" });
+  const [aPartirDe, setAPartirDe] = useState(hojeEmSaoPaulo);
+  const [aMao, setAMao] = useState(!!quando);
+  const [digitado, setDigitado] = useState(quando ?? { dia: "", hora: "" });
+  const [tocada, setTocada] = useState<Opcao | null>(null);
   const [novoServico, setNovoServico] = useState(false);
   const [recusa, setRecusa] = useState<ErroLido | null>(null);
   const { enviando, falha, campos, setCampos, enviar } = useEnvio();
@@ -45,8 +50,48 @@ export function Marcar({ quando, cliente, onClose, onMarcado }: MarcarProps) {
   // Só um serviço: já vem escolhido
   const servicoId = escolhido || (servicos.length === 1 ? servicos[0].id : "");
 
+  const chave =
+    quem && servicoId && aPartirDe
+      ? `${quem.id} ${servicoId} ${aPartirDe}`
+      : null;
+  const {
+    dados: sugestoes,
+    erro: semSugestoes,
+    recarregar: buscarDeNovo,
+    setDados: setSugestoes,
+  } = useDados(
+    useCallback(async () => {
+      if (!chave) return null;
+      const [clienteId, servicoId, aPartirDe] = chave.split(" ");
+      const achadas = await apiClient.getSugestoes({
+        clienteId,
+        servicoId,
+        aPartirDe,
+      });
+      return { chave, ...achadas };
+    }, [chave]),
+  );
+  // Resposta de outro cliente ou serviço não serve
+  const atuais = chave && sugestoes?.chave === chave ? sugestoes : null;
+  const opcoes = atuais?.opcoes ?? [];
+  const escolhida = aMao
+    ? null
+    : (opcoes.find((o) => o === tocada) ?? opcoes[0] ?? null);
+  const lugar = escolhida
+    ? { dia: escolhida.dia, hora: escolhida.hora }
+    : digitado;
+
+  const aviso = !chave
+    ? "Escolha o cliente e o serviço para ver os melhores horários."
+    : semSugestoes
+      ? "Não deu para buscar os melhores horários. Dá para escolher o dia e a hora."
+      : !atuais
+        ? "Buscando os melhores horários"
+        : !opcoes.length &&
+          `Nenhum espaço livre até ${diaComSemana(atuais.ate)}.`;
+
   const marcar = async (mesmoAssim = false) => {
-    const erros = conferirQuando(lugar);
+    const erros: Record<string, string> = conferirQuando(lugar);
     if (!quem) erros.clienteId = "Escolha o cliente na lista.";
     if (!servicoId) erros.servicoId = "Escolha o serviço.";
     setCampos(erros);
@@ -72,6 +117,13 @@ export function Marcar({ quando, cliente, onClose, onMarcado }: MarcarProps) {
     )
       return pronto(outro);
     setRecusa(erro);
+    // Ocuparam no meio do caminho: as opções velhas dão lugar às novas
+    if (outro && chave && sugestoes)
+      setSugestoes({
+        ...sugestoes,
+        chave,
+        opcoes: (erro.dados?.opcoes as Opcao[]) ?? [],
+      });
   };
 
   return (
@@ -132,7 +184,46 @@ export function Marcar({ quando, cliente, onClose, onMarcado }: MarcarProps) {
             )}
           </Campo>
         )}
-        <Quando valor={lugar} erros={campos} onChange={setLugar} />
+        <Campo rotulo="A partir de">
+          {(l) => (
+            <input
+              {...l}
+              type="date"
+              min={hojeEmSaoPaulo()}
+              value={aPartirDe}
+              onChange={(e) => setAPartirDe(e.target.value)}
+            />
+          )}
+        </Campo>
+        <Opcoes
+          titulo="Melhores horários"
+          opcoes={opcoes}
+          escolhida={escolhida}
+          onEscolher={(o) => {
+            setTocada(o);
+            setAMao(!o);
+          }}
+          aMao="Outro dia e hora"
+          aviso={
+            aviso && (
+              <>
+                {aviso}{" "}
+                {semSugestoes && (
+                  <button
+                    type="button"
+                    className="ligacao"
+                    onClick={buscarDeNovo}
+                  >
+                    Tentar de novo
+                  </button>
+                )}
+              </>
+            )
+          }
+        />
+        {!escolhida && (
+          <Quando valor={digitado} erros={campos} onChange={setDigitado} />
+        )}
         {recusa ? (
           <Recusado
             erro={recusa}

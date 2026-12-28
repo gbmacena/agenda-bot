@@ -2,6 +2,7 @@ import { Conflito, ocupado } from '../common/conflito';
 import { instante, noBrasil, type Dia } from '../common/datas';
 import { feriado } from '../common/feriados';
 import { dentroDoExpediente, faixasDoDia } from '../expediente/expediente';
+import { sugerir } from '../sugestoes/sugerir';
 import { OCUPAM, type Transacao } from './agenda-travada';
 import { comNomes, mostrarHorario } from './horarios.saida';
 
@@ -27,7 +28,16 @@ export async function conferirLugar(
   userId: string,
   lugar: Lugar,
   agora: Date,
-  { mesmoAssim = false, menos = [] as string[] } = {},
+  {
+    mesmoAssim = false,
+    menos = [],
+    cliente,
+  }: {
+    mesmoAssim?: boolean;
+    menos?: string[];
+    /** Com ele, a recusa por lugar ocupado já traz outras opções */
+    cliente?: { id: string; nome: string };
+  } = {},
 ) {
   const { inicio, fim } = periodo(lugar);
   if (inicio <= agora) {
@@ -45,7 +55,15 @@ export async function conferirLugar(
     include: comNomes,
     orderBy: { inicio: 'asc' },
   });
-  if (outro) throw ocupado({ ocupadoPor: mostrarHorario(outro), opcoes: [] });
+  if (outro) {
+    const outras = cliente
+      ? await sugerir(tx, userId, { cliente, agora, menos, ...lugar })
+      : null;
+    throw ocupado({
+      ocupadoPor: mostrarHorario(outro),
+      opcoes: outras?.opcoes ?? [],
+    });
+  }
 
   if (!mesmoAssim) await conferirAtendimento(tx, userId, lugar);
 }
