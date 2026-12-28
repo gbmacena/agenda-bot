@@ -36,7 +36,6 @@ O projeto ainda não está publicado. Para testar, siga [Como rodar](#como-rodar
 ## Decisões técnicas
 
 - **Dois pedidos não ocupam o mesmo horário.** Conferir e gravar acontecem com a agenda da conta travada, e uma restrição no PostgreSQL recusa horários que se cruzam.
-- **O dia fechado é resolvido em conjunto.** Encaixar um cliente por vez pode gastar com o primeiro a única vaga que servia ao segundo.
 - **A reserva é uma linha na tabela de horários.** Assim a mesma restrição protege a vaga separada e a vaga marcada.
 - **Não há tarefa agendada.** Reservas vencidas e datas de clientes fixos são acertadas na próxima gravação, porque a hospedagem gratuita dorme.
 - **O banco guarda só o hash do link.** Quem copiar o banco não consegue abrir a página de um cliente.
