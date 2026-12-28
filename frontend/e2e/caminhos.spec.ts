@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { criarConta, proximo, somarDias } from "./apoio";
+import { criarConta, irAteVer, proximo, somarDias } from "./apoio";
 
 test("não atender na quinta: reservar, o cliente confirmar no celular, ver no painel", async ({
   page,
@@ -91,10 +91,7 @@ test("marcar, desmarcar e mover alguém para a vaga", async ({
   await expect(marcado).toBeVisible();
 
   const balao = page.getByRole("button", { name: /Paula Andrade/ }).first();
-  for (let i = 0; i < 3 && !(await balao.isVisible()); i++) {
-    await page.getByRole("button", { name: "Próxima semana" }).click();
-    await page.waitForLoadState("networkidle");
-  }
+  await irAteVer(page, balao);
   await balao.click();
   await janela.getByRole("button", { name: "Desmarcar" }).click();
   await janela.getByRole("button", { name: "O cliente" }).click();
@@ -110,4 +107,54 @@ test("marcar, desmarcar e mover alguém para a vaga", async ({
     dia: quarta,
     hora: "10:00",
   });
+});
+
+test("cliente fixo: repetir, mudar todas as próximas e parar", async ({
+  page,
+  request,
+}) => {
+  const conta = await criarConta(request);
+  const paula = await conta.cliente("Paula Andrade");
+  const primeiro = proximo(3, 7);
+  const datas = async () => {
+    const todos = await conta.pedir("get", `/clientes/${paula.id}`);
+    return todos.horarios.filter(
+      (h: { status: string }) => h.status === "AGENDADO",
+    ) as { dia: string; hora: string }[];
+  };
+
+  await conta.entrar(page);
+  await page.goto(`/dashboard/clientes/${paula.id}`);
+  await page.getByRole("button", { name: "Marcar horário" }).click();
+  const janela = page.getByRole("dialog");
+  await janela.getByText("Outro dia e hora").click();
+  await janela.getByLabel("Dia", { exact: true }).fill(primeiro);
+  await janela.getByLabel("Hora", { exact: true }).fill("10:00");
+  await janela.getByLabel("Repetir").selectOption("Toda semana");
+  await janela.getByRole("button", { name: "Ver as datas" }).click();
+  expect(await datas()).toHaveLength(0);
+  await janela.getByRole("button", { name: /^Marcar \d+ datas$/ }).click();
+  await expect(page.getByText("Toda quarta, 10:00")).toBeVisible();
+  const antes = await datas();
+  expect(antes.length).toBeGreaterThan(8);
+
+  // A agenda abre a data, e a mudança vale para as que vêm depois
+  await page.getByRole("link", { name: "Agenda", exact: true }).click();
+  const balao = page.getByRole("button", { name: /Paula Andrade/ }).first();
+  await irAteVer(page, balao);
+  await balao.click();
+  await janela.getByRole("button", { name: "Mudar" }).click();
+  await janela.getByText("Esta e todas as próximas").click();
+  await janela.getByLabel("Hora", { exact: true }).fill("16:00");
+  await janela.getByRole("button", { name: "Mudar", exact: true }).click();
+  await expect(janela).toBeHidden();
+  const depois = await datas();
+  expect(depois.map((h) => h.dia)).toEqual(antes.map((h) => h.dia));
+  expect(new Set(depois.map((h) => h.hora))).toEqual(new Set(["16:00"]));
+
+  await page.goto(`/dashboard/clientes/${paula.id}`);
+  await page.getByRole("button", { name: "Parar de repetir" }).click();
+  await janela.getByRole("button", { name: "O cliente" }).click();
+  await expect(page.getByText("Toda quarta")).toBeHidden();
+  expect(await datas()).toHaveLength(0);
 });

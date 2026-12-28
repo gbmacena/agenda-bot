@@ -613,6 +613,10 @@
   margin-top: 1.25rem;
 }
 
+.ficha-pergunta .opcoes {
+  padding-bottom: 0.75rem;
+}
+
 .ficha-pergunta .ficha-acoes {
   margin-top: 0.6rem;
 }

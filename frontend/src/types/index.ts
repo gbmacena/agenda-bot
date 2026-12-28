@@ -61,6 +61,40 @@ export interface Horario {
   servico: { id: string; nome: string };
   /** O plano que está cuidando deste horário. */
   planoId: string | null;
+  /** Quando faz parte de um cliente fixo. "dia" é o que a regra previa. */
+  serie: { id: string; dia: string; intervaloSemanas: number } | null;
+}
+
+/** Um horário que se repete. */
+export interface Serie {
+  id: string;
+  cliente: { id: string; nome: string };
+  servico: { id: string; nome: string };
+  /** 0 domingo a 6 sábado */
+  diaSemana: number;
+  hora: string;
+  duracaoMin: number;
+  intervaloSemanas: number;
+  proximo: { dia: string; hora: string; serieDia: string } | null;
+  /** Datas que não viraram horário e que ninguém resolveu. */
+  pulos: Pulo[];
+}
+
+export interface Pulo {
+  id: string;
+  dia: string;
+  hora: string;
+  motivo: "FERIADO" | "BLOQUEIO" | "CONFLITO";
+}
+
+export interface SimulacaoDaSerie {
+  datas: {
+    dia: string;
+    situacao: "OK" | Pulo["motivo"];
+    /** Outra hora livre no mesmo dia. */
+    alternativa: string | null;
+  }[];
+  foraDoExpediente: boolean;
 }
 
 export type ViewMode = "day" | "week" | "month";

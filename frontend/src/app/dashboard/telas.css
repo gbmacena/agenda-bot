@@ -361,6 +361,55 @@
   font-weight: 700;
 }
 
+/* Cliente fixo */
+.fixo {
+  width: 100%;
+  max-width: 64rem;
+  padding: 1rem 1.25rem 0.5rem;
+  border-radius: 20px 20px 20px 4px;
+  background: var(--recebido-claro);
+}
+
+.fixo > strong {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.fixo li {
+  padding: 0.5rem 0;
+}
+
+.fixo li::first-letter {
+  text-transform: uppercase;
+}
+
+.fixo .acoes {
+  display: flex;
+  gap: 0 1.25rem;
+}
+
+.repetir .lista {
+  max-width: none;
+}
+
+.repetir .lista li > * {
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-inline: 0;
+}
+
+.repetir .lista :is(strong, span) {
+  display: block;
+}
+
+.repetir .janela-subtitulo {
+  padding-top: 0;
+}
+
+.repetir section + section {
+  padding-top: 0.5rem;
+}
+
 /* Uma pessoa por linha, com o que dá para fazer por ela */
 .janela-subtitulo {
   padding: 1.25rem 0 0.75rem;

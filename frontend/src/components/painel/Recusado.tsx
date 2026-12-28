@@ -3,7 +3,12 @@ import { hora, intervalo } from "@/lib/agenda";
 import { Horario } from "@/types";
 
 /** Estes avisam, mas o profissional pode marcar assim mesmo. */
-const CONTORNAVEIS = ["FORA_DO_EXPEDIENTE", "BLOQUEADO", "FERIADO"];
+const CONTORNAVEIS = [
+  "FORA_DO_EXPEDIENTE",
+  "BLOQUEADO",
+  "FERIADO",
+  "LUGAR_DE_FIXO",
+];
 
 interface RecusadoProps {
   erro: ErroLido;

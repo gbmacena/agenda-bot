@@ -21,6 +21,28 @@ export function diaComSemana(dia: string) {
   return `${semana}, ${data.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}`;
 }
 
+/** "toda semana", "a cada 2 semanas" */
+export const cada = (semanas: number) =>
+  semanas === 1 ? "toda semana" : `a cada ${semanas} semanas`;
+
+const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+
+/** "Toda sexta, 14:00" ou "Sexta, 14:00, a cada 2 semanas" */
+export function repeticao(s: {
+  diaSemana: number;
+  hora: string;
+  intervaloSemanas: number;
+}) {
+  const dia = DIAS[s.diaSemana];
+  if (s.intervaloSemanas > 1)
+    return `${dia[0].toUpperCase()}${dia.slice(1)}, ${s.hora}, ${cada(s.intervaloSemanas)}`;
+  return `${s.diaSemana % 6 ? "Toda" : "Todo"} ${dia}, ${s.hora}`;
+}
+
+/** "2 feriados", "1 ocupada": o número com a palavra certa. */
+export const contar = (n: number, um: string, varios: string) =>
+  `${n} ${n === 1 ? um : varios}`;
+
 export const reais = (centavos: number) =>
   (centavos / 100).toLocaleString("pt-BR", {
     style: "currency",

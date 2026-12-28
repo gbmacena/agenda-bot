@@ -7,7 +7,7 @@ import { duracaoPorExtenso } from "@/lib/agenda";
 import { hojeEmSaoPaulo } from "@/lib/agora";
 import { apiClient } from "@/lib/api";
 import { ErroLido } from "@/lib/erros";
-import { diaComSemana, reais } from "@/lib/texto";
+import { cada, diaComSemana, reais } from "@/lib/texto";
 import { Horario, Opcao } from "@/types";
 import { Campo } from "./Campo";
 import { EscolherCliente } from "./EscolherCliente";
@@ -16,6 +16,7 @@ import { Acoes, Janela } from "./Janela";
 import { Opcoes } from "./Opcoes";
 import { conferirQuando, Quando, type DiaEHora } from "./Quando";
 import { Recusado } from "./Recusado";
+import { Repetir, type Repeticao } from "./Repetir";
 import { useEnvio } from "./useEnvio";
 
 interface MarcarProps {
@@ -23,7 +24,7 @@ interface MarcarProps {
   quando?: DiaEHora;
   cliente?: { id: string; nome: string };
   onClose: () => void;
-  onMarcado: (horario: Horario) => void;
+  onMarcado: (marcado: { dia: string }) => void;
 }
 
 const buscarCadastros = async () => {
@@ -43,6 +44,9 @@ export function Marcar({ quando, cliente, onClose, onMarcado }: MarcarProps) {
   const [digitado, setDigitado] = useState(quando ?? { dia: "", hora: "" });
   const [tocada, setTocada] = useState<Opcao | null>(null);
   const [novoServico, setNovoServico] = useState(false);
+  /** 0 é uma vez só. */
+  const [semanas, setSemanas] = useState(0);
+  const [datas, setDatas] = useState<Repeticao | null>(null);
   const [recusa, setRecusa] = useState<ErroLido | null>(null);
   const { enviando, falha, campos, setCampos, enviar } = useEnvio();
 
@@ -98,6 +102,19 @@ export function Marcar({ quando, cliente, onClose, onMarcado }: MarcarProps) {
     if (!quem || Object.keys(erros).length) return;
 
     setRecusa(null);
+    if (semanas) {
+      await enviar(async () => {
+        const pedido = {
+          clienteId: quem.id,
+          servicoId,
+          primeiroDia: lugar.dia,
+          hora: lugar.hora,
+          intervaloSemanas: semanas,
+        };
+        setDatas({ pedido, ...(await apiClient.simularSerie(pedido)) });
+      });
+      return;
+    }
     const pronto = (h: Horario) => {
       toast.success(`${h.cliente.nome}: ${diaComSemana(h.dia)}, ${h.hora}.`);
       onMarcado(h);
@@ -125,6 +142,16 @@ export function Marcar({ quando, cliente, onClose, onMarcado }: MarcarProps) {
         opcoes: (erro.dados?.opcoes as Opcao[]) ?? [],
       });
   };
+
+  if (datas)
+    return (
+      <Repetir
+        nome={quem!.nome}
+        repeticao={datas}
+        onClose={() => setDatas(null)}
+        onMarcado={onMarcado}
+      />
+    );
 
   return (
     <Janela titulo="Marcar horário" onClose={onClose}>
@@ -224,6 +251,22 @@ export function Marcar({ quando, cliente, onClose, onMarcado }: MarcarProps) {
         {!escolhida && (
           <Quando valor={digitado} erros={campos} onChange={setDigitado} />
         )}
+        <Campo rotulo="Repetir">
+          {(l) => (
+            <select
+              {...l}
+              value={semanas}
+              onChange={(e) => setSemanas(Number(e.target.value))}
+            >
+              <option value={0}>Não repetir</option>
+              {[1, 2, 3, 4].map((n) => (
+                <option key={n} value={n}>
+                  {cada(n)[0].toUpperCase() + cada(n).slice(1)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Campo>
         {recusa ? (
           <Recusado
             erro={recusa}
@@ -239,8 +282,8 @@ export function Marcar({ quando, cliente, onClose, onMarcado }: MarcarProps) {
         )}
         <Acoes
           enviando={enviando}
-          parado="Marcar"
-          andando="Marcando"
+          parado={semanas ? "Ver as datas" : "Marcar"}
+          andando={semanas ? "Conferindo" : "Marcando"}
           onClose={onClose}
         />
       </form>

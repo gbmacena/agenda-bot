@@ -52,10 +52,14 @@ export function Painel() {
   const { dados: planos, recarregar: buscarPlanos } = useDados(
     apiClient.getPlanosAbertos,
   );
+  const { dados: fixos, recarregar: buscarFixos } = useDados(
+    apiClient.completarSeries,
+  );
   const atualizar = () => {
     buscar(true);
     buscarBloqueios();
     buscarPlanos();
+    buscarFixos();
   };
   const abrirEm = (dia: Date, minuto: number) =>
     setMarcando({ dia: chaveDoDia(dia), hora: hora(minuto) });
@@ -129,7 +133,7 @@ export function Painel() {
           )}
           {situacao === "pronto" && (
             <>
-              {planos && <Pendentes planos={planos} />}
+              <Pendentes planos={planos ?? []} fixos={fixos ?? []} />
               <CalendarView
                 viewMode={viewMode}
                 currentDate={currentDate}
@@ -162,7 +166,7 @@ export function Painel() {
           onMarcado={(h) => {
             setMarcando(null);
             setCurrentDate(comoData(h.dia));
-            buscar(true);
+            atualizar();
           }}
         />
       )}

@@ -37,7 +37,8 @@ export function exemploDoDia(dia: Date): Horario[] {
       status: "AGENDADO",
       precoCentavos: null,
       conflitoAntigo: false,
-    planoId: null,
+      planoId: null,
+      serie: null,
       cliente: { id: nome, nome, telefone: null },
       servico: { id: servico, nome: servico },
     }));

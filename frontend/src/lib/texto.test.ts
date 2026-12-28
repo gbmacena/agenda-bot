@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emCentavos, noWhatsapp, reais, semAcento } from "./texto";
+import { contar, repeticao, emCentavos, noWhatsapp, reais, semAcento } from "./texto";
 
 describe("texto", () => {
   it.each([
@@ -30,5 +30,16 @@ describe("texto", () => {
       "https://wa.me/5500?text=Oi%2C%20Ana%20%26%20cia%3F",
     );
     expect(noWhatsapp("5500")).toBe("https://wa.me/5500");
+  });
+
+  it("diz a repetição como se fala", () => {
+    const s = { hora: "14:00", intervaloSemanas: 1 };
+    expect(repeticao({ ...s, diaSemana: 5 })).toBe("Toda sexta, 14:00");
+    expect(repeticao({ ...s, diaSemana: 6 })).toBe("Todo sábado, 14:00");
+    expect(repeticao({ ...s, diaSemana: 2, intervaloSemanas: 3 })).toBe(
+      "Terça, 14:00, a cada 3 semanas",
+    );
+    expect(contar(1, "data", "datas")).toBe("1 data");
+    expect(contar(0, "data", "datas")).toBe("0 datas");
   });
 });

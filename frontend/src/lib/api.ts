@@ -18,7 +18,9 @@ import {
   LugarDoConvite,
   Opcao,
   PlanoAberto,
+  Serie,
   Simulacao,
+  SimulacaoDaSerie,
   Servico,
   Sugestoes,
 } from "@/types";
@@ -102,6 +104,40 @@ class ApiClient {
     this.pedir<Horario>("put", `/horarios/${id}/falta`);
   desfazerFalta = (id: string) =>
     this.pedir<Horario>("delete", `/horarios/${id}/falta`);
+
+  getSeries = (clienteId: string) =>
+    this.pedir<Serie[]>("get", "/series", { clienteId });
+  /** Completa as datas dos fixos e devolve quem tem data a resolver. */
+  completarSeries = () => this.pedir<Serie[]>("post", "/series/geracao");
+  simularSerie = (dados: DadosDaSerie) =>
+    this.pedir<SimulacaoDaSerie>("post", "/series/simulacao", dados);
+  criarSerie = (
+    dados: DadosDaSerie & {
+      mesmoAssim: boolean;
+      escolhas: { dia: string; hora: string }[];
+    },
+  ) => this.pedir<Serie>("post", "/series", dados);
+  mudarSerie = (
+    id: string,
+    dados: Partial<Lugar> & {
+      aPartirDe: string;
+      servicoId?: string;
+      intervaloSemanas?: number;
+    },
+  ) =>
+    this.pedir<Serie & { mantidos: string[] }>(
+      "post",
+      `/series/${id}/mudanca`,
+      dados,
+    );
+  encerrarSerie = (
+    id: string,
+    aPartirDe: string,
+    quem: "CLIENTE" | "PROFISSIONAL",
+  ) =>
+    this.pedir<Serie>("post", `/series/${id}/encerramento`, { aPartirDe, quem });
+  resolverPulo = (id: string) =>
+    this.pedir<Serie>("put", `/series/pulos/${id}/resolvido`);
 
   getSugestoes = (dados: {
     clienteId: string;
@@ -199,12 +235,20 @@ interface Item {
   para: { dia: string; hora: string } | null;
 }
 
-/** Onde e por quanto tempo. "mesmoAssim" libera fora do expediente, bloqueio e feriado. */
+/** Onde e por quanto tempo. "mesmoAssim" libera tudo, menos lugar ocupado e passado. */
 export interface Lugar {
   dia: string;
   hora: string;
   duracaoMin?: number;
   mesmoAssim?: boolean;
+}
+
+export interface DadosDaSerie {
+  clienteId: string;
+  servicoId: string;
+  primeiroDia: string;
+  hora: string;
+  intervaloSemanas: number;
 }
 
 export type DadosDoCliente = Pick<Cliente, "nome" | "telefone">;

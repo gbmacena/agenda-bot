@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { randomInt, randomUUID } from "node:crypto";
 import { hojeEmSaoPaulo } from "../src/lib/agora";
 
@@ -13,6 +13,20 @@ export function proximo(diaSemana: number, daquiA: number) {
   let dia = somarDias(hojeEmSaoPaulo(), daquiA);
   while (new Date(dia).getUTCDay() !== diaSemana) dia = somarDias(dia, 1);
   return dia;
+}
+
+/** Passa as semanas da agenda, esperando cada uma chegar. */
+export async function irAteVer(page: Page, alvo: Locator) {
+  for (let i = 0; i < 4; i++) {
+    const aqui = await alvo
+      .waitFor({ timeout: 1000 })
+      .then(() => true)
+      .catch(() => false);
+    if (aqui) return;
+    const semana = page.waitForResponse(/\/horarios\?/);
+    await page.getByRole("button", { name: "Próxima semana" }).click();
+    await semana;
+  }
 }
 
 /** Uma conta nova que atende todo dia, das 8h às 18h, com um serviço. */

@@ -8,14 +8,18 @@ import { useDados } from "@/hooks";
 import { duracaoPorExtenso, SITUACAO } from "@/lib/agenda";
 import { hojeEmSaoPaulo } from "@/lib/agora";
 import { apiClient } from "@/lib/api";
-import { diaEscrito, noWhatsapp, reais } from "@/lib/texto";
+import { contar, diaEscrito, noWhatsapp, reais } from "@/lib/texto";
 import { Cliente, Horario } from "@/types";
 import { Campo } from "./Campo";
 import { Buscando, Falhou } from "./Estado";
+import { Fixos } from "./Fixos";
 import { FormCliente } from "./FormCliente";
 import { Acoes, Janela } from "./Janela";
 import { Marcar } from "./Marcar";
 import { useEnvio } from "./useEnvio";
+
+/** Um fixo tem até 13 horários à frente: os primeiros bastam. */
+const PROXIMOS = 5;
 
 function Linha({ h }: { h: Horario }) {
   return (
@@ -35,7 +39,13 @@ function Linha({ h }: { h: Horario }) {
 }
 
 export function ClienteAberto({ id }: { id: string }) {
-  const buscar = useCallback(() => apiClient.getCliente(id), [id]);
+  const buscar = useCallback(async () => {
+    const [cliente, series] = await Promise.all([
+      apiClient.getCliente(id),
+      apiClient.getSeries(id),
+    ]);
+    return { ...cliente, series };
+  }, [id]);
   const { dados: cliente, erro, recarregar } = useDados(buscar);
   const [janela, setJanela] = useState<"editar" | "juntar" | "marcar" | null>(null);
   const { enviando, enviar } = useEnvio();
@@ -146,15 +156,29 @@ export function ClienteAberto({ id }: { id: string }) {
           </div>
         </section>
         <section>
+          {cliente.series.length > 0 && (
+            <Fixos
+              series={cliente.series}
+              onMudou={recarregar}
+              onMarcar={() => setJanela("marcar")}
+            />
+          )}
           <h2>Próximos horários</h2>
           {proximos.length ? (
             <ul className="lista">
-              {proximos.map((h) => (
+              {proximos.slice(0, PROXIMOS).map((h) => (
                 <Linha key={h.id} h={h} />
               ))}
             </ul>
           ) : (
             <p>Nada marcado daqui para a frente.</p>
+          )}
+          {proximos.length > PROXIMOS && (
+            <p>
+              E mais{" "}
+              {contar(proximos.length - PROXIMOS, "horário", "horários")} até{" "}
+              {diaEscrito(proximos[proximos.length - 1].dia)}.
+            </p>
           )}
           {outros.length > 0 && (
             <>

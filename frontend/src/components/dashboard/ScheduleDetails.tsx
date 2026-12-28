@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Historico } from "@/components/painel/Historico";
 import { MudarHorario } from "@/components/painel/MudarHorario";
+import { QuaisDatas } from "@/components/painel/QuaisDatas";
 import { VagaAberta } from "@/components/painel/VagaAberta";
 import { useEnvio } from "@/components/painel/useEnvio";
 import { Horario } from "@/types";
@@ -24,6 +25,7 @@ import {
   SITUACAO,
 } from "@/lib/agenda";
 import { agoraEmSaoPaulo } from "@/lib/agora";
+import { cada } from "@/lib/texto";
 
 interface ScheduleDetailsProps {
   schedule: Horario | null;
@@ -44,6 +46,7 @@ export function ScheduleDetails({
   onMudou,
 }: ScheduleDetailsProps) {
   const [passo, setPasso] = useState<"ver" | "desmarcar" | "mudar" | "vaga">("ver");
+  const [todas, setTodas] = useState(false);
   const [historico, setHistorico] = useState(false);
   const { enviando, falha, enviar } = useEnvio();
   if (!s) return null;
@@ -51,6 +54,7 @@ export function ScheduleDetails({
   const fechar = () => {
     setPasso("ver");
     setHistorico(false);
+    setTodas(false);
     onClose();
   };
   const terminar = () => {
@@ -115,6 +119,11 @@ export function ScheduleDetails({
           {!agendado && (
             <strong className="ficha-situacao">{SITUACAO[s.status]}</strong>
           )}
+          {s.serie && (
+            <span className="ficha-dia">
+              Repete {cada(s.serie.intervaloSemanas)}
+            </span>
+          )}
         </p>
         {s.conflitoAntigo && mexe && (
           <p className="ficha-conflito">
@@ -137,6 +146,9 @@ export function ScheduleDetails({
 
         {passo === "desmarcar" ? (
           <div className="ficha-pergunta">
+            {s.serie && agendado && (
+              <QuaisDatas todas={todas} onChange={setTodas} />
+            )}
             <strong>Quem desmarcou?</strong>
             <div className="ficha-acoes">
               {(["CLIENTE", "PROFISSIONAL"] as const).map((quem) => (
@@ -147,8 +159,13 @@ export function ScheduleDetails({
                   aria-disabled={enviando}
                   onClick={() =>
                     fazer(
-                      () => apiClient.desmarcar(s.id, quem),
-                      `Horário de ${s.cliente.nome} desmarcado.`,
+                      () =>
+                        s.serie && todas
+                          ? apiClient.encerrarSerie(s.serie.id, s.serie.dia, quem)
+                          : apiClient.desmarcar(s.id, quem),
+                      s.serie && todas
+                        ? `${s.cliente.nome} não repete mais.`
+                        : `Horário de ${s.cliente.nome} desmarcado.`,
                       // Suspenso está em período bloqueado: não abre vaga
                       agendado ? vagou : terminar,
                     )

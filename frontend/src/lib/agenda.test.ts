@@ -11,6 +11,7 @@ const h = (dia: string, hora: string, mais: Partial<Horario> = {}): Horario => (
   precoCentavos: null,
   conflitoAntigo: false,
   planoId: null,
+  serie: null,
   cliente: { id: "1", nome: "Ana", telefone: null },
   servico: { id: "1", nome: "Retorno" },
   ...mais,
