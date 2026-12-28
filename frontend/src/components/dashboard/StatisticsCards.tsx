@@ -1,5 +1,5 @@
 import { Horario } from "@/types";
-import { cancelado, chaveDoDia, contar } from "@/lib/agenda";
+import { chaveDoDia, contar, marcado } from "@/lib/agenda";
 
 interface StatisticsCardsProps {
   schedules: Horario[];
@@ -11,7 +11,7 @@ export function StatisticsCards({ schedules, agora }: StatisticsCardsProps) {
   return (
     <p className="resumo">
       <strong>
-        {contar(schedules.filter((s) => s.dia === hoje && !cancelado(s)).length)}{" "}
+        {contar(schedules.filter((s) => s.dia === hoje && marcado(s)).length)}{" "}
         hoje
       </strong>
     </p>

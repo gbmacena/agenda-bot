@@ -224,8 +224,14 @@
 
 .formulario-dupla {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem;
+}
+
+/* O campo de data do navegador tem largura mínima própria */
+.formulario-dupla :is(input, select) {
+  width: 100%;
+  min-width: 0;
 }
 
 .marcar {
@@ -265,6 +271,54 @@
 .botao[data-perigo="true"] {
   background: var(--erro);
   color: var(--papel);
+}
+
+/* Procurar e escolher */
+.combo {
+  position: relative;
+}
+
+.combo ul {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  left: 0;
+  margin-top: 4px;
+  padding: 0.35rem;
+  border: 2px solid var(--campo);
+  border-radius: 20px;
+  background: var(--papel);
+}
+
+.combo li {
+  display: grid;
+  min-height: 44px;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.combo li:last-child {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.combo [aria-selected="true"] {
+  background: var(--recebido-claro);
+}
+
+/* Não deu para usar o lugar escolhido */
+.recusado {
+  padding: 0.9rem 1.1rem 0.4rem;
+  border: 2px solid var(--erro);
+  border-radius: 20px 20px 20px 4px;
+  font-weight: 700;
+}
+
+.recusado p {
+  padding-bottom: 0.5rem;
 }
 
 /* Ajustes */
@@ -481,5 +535,16 @@
 
   .janela-acoes .botao {
     flex: 1;
+  }
+}
+
+@media (max-width: 599px) {
+  .formulario-dupla {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .formulario-dupla :is(input, select) {
+    padding-inline: 0.75rem;
   }
 }

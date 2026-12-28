@@ -5,7 +5,8 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { formatPhoneNumber } from "@/components/ui/phone-input";
 import { useDados } from "@/hooks";
-import { chaveDoDia, duracaoPorExtenso } from "@/lib/agenda";
+import { duracaoPorExtenso, SITUACAO } from "@/lib/agenda";
+import { hojeEmSaoPaulo } from "@/lib/agora";
 import { apiClient } from "@/lib/api";
 import { diaEscrito, noWhatsapp, reais } from "@/lib/texto";
 import { Cliente, Horario } from "@/types";
@@ -13,13 +14,8 @@ import { Campo } from "./Campo";
 import { Buscando, Falhou } from "./Estado";
 import { FormCliente } from "./FormCliente";
 import { Acoes, Janela } from "./Janela";
+import { Marcar } from "./Marcar";
 import { useEnvio } from "./useEnvio";
-
-const SITUACAO: Partial<Record<Horario["status"], string>> = {
-  CANCELADO: "Desmarcado",
-  FALTOU: "Faltou",
-  SUSPENSO: "Sem novo horário",
-};
 
 function Linha({ h }: { h: Horario }) {
   return (
@@ -41,7 +37,7 @@ function Linha({ h }: { h: Horario }) {
 export function ClienteAberto({ id }: { id: string }) {
   const buscar = useCallback(() => apiClient.getCliente(id), [id]);
   const { dados: cliente, erro, recarregar } = useDados(buscar);
-  const [janela, setJanela] = useState<"editar" | "juntar" | null>(null);
+  const [janela, setJanela] = useState<"editar" | "juntar" | "marcar" | null>(null);
   const { enviando, enviar } = useEnvio();
 
   if (erro)
@@ -71,7 +67,7 @@ export function ClienteAberto({ id }: { id: string }) {
       </div>
     );
 
-  const hoje = chaveDoDia(new Date());
+  const hoje = hojeEmSaoPaulo();
   const vale = (h: Horario) => h.status === "AGENDADO" && h.dia >= hoje;
   const proximos = cliente.horarios.filter(vale).reverse();
   const outros = cliente.horarios.filter((h) => !vale(h));
@@ -96,6 +92,15 @@ export function ClienteAberto({ id }: { id: string }) {
           </Link>
           <h1>{cliente.nome}</h1>
         </div>
+        {!cliente.arquivado && (
+          <button
+            type="button"
+            className="botao"
+            onClick={() => setJanela("marcar")}
+          >
+            Marcar horário
+          </button>
+        )}
       </div>
       <div className="tela-folha tela-dupla">
         <section>
@@ -168,6 +173,16 @@ export function ClienteAberto({ id }: { id: string }) {
           cliente={cliente}
           onClose={() => setJanela(null)}
           onSalvo={() => {
+            setJanela(null);
+            recarregar();
+          }}
+        />
+      )}
+      {janela === "marcar" && (
+        <Marcar
+          cliente={cliente}
+          onClose={() => setJanela(null)}
+          onMarcado={() => {
             setJanela(null);
             recarregar();
           }}

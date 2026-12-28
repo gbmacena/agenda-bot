@@ -120,6 +120,16 @@
   border-bottom-right-radius: 4px;
 }
 
+.navegador-acoes {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.navegador-acoes .botao {
+  min-height: 48px;
+  padding: 0 1.5rem;
+}
+
 /* Grade */
 .grade {
   --alto: 5.25rem;
@@ -153,7 +163,7 @@
   cursor: default;
 }
 
-.dias button[data-abre="true"]:hover {
+.dias button[data-abre="true"]:not([data-escolhido="true"]):hover {
   border-radius: 16px 16px 16px 0;
   background: var(--recebido-claro);
 }
@@ -271,22 +281,57 @@
   color: var(--sobre-enviado);
 }
 
-.balao[data-cancelado="true"][data-cancelado="true"] {
+.balao[data-status="CANCELADO"][data-status="CANCELADO"] {
   --fundo: var(--papel);
   --fundo-forte: var(--recebido-claro);
   color: var(--tinta-suave);
 }
 
-.balao[data-cancelado="true"] button {
+.balao[data-status="CANCELADO"] button {
   border: 2px dashed var(--campo);
 }
 
-.balao[data-cancelado="true"]::before {
+.balao[data-status="CANCELADO"]::before {
   display: none;
 }
 
-.balao[data-cancelado="true"] strong {
+.balao[data-status="CANCELADO"] strong {
   text-decoration: line-through;
+}
+
+/* Vaga guardada: contorno cheio. Sem novo horário: tracejado. Falta: apagado */
+.balao[data-status="RESERVADO"][data-status="RESERVADO"],
+.balao[data-status="SUSPENSO"][data-status="SUSPENSO"],
+.balao[data-status="FALTOU"][data-status="FALTOU"] {
+  --fundo: var(--papel);
+  --fundo-forte: var(--recebido-claro);
+  color: var(--tinta);
+}
+
+.balao[data-status="RESERVADO"] button {
+  border: 2px solid var(--enviado);
+}
+
+.balao[data-status="SUSPENSO"] button {
+  border: 2px dashed var(--erro);
+}
+
+.balao[data-status="FALTOU"][data-status="FALTOU"] {
+  --fundo: var(--recebido-claro);
+  color: var(--tinta-suave);
+}
+
+.balao:is([data-status="RESERVADO"], [data-status="SUSPENSO"])::before {
+  display: none;
+}
+
+.balao-situacao {
+  font-style: normal;
+  font-weight: 700;
+}
+
+.coluna[data-marca="true"] {
+  cursor: cell;
 }
 
 .balao button > * {
@@ -503,7 +548,7 @@
   color: var(--sobre-enviado);
 }
 
-.ficha[data-cancelado="true"] {
+.ficha:not([data-status="AGENDADO"]) {
   --foco: var(--tinta);
   background: var(--papel);
   color: var(--tinta);
@@ -537,19 +582,62 @@
   font-weight: 800;
 }
 
-.ficha-fechar {
-  min-height: 48px;
+.ficha p .ficha-situacao::first-letter {
+  text-transform: uppercase;
+}
+
+.ficha-conflito {
+  margin-top: 0.75rem;
+  font-weight: 800;
+}
+
+.ficha-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
   margin-top: 1.25rem;
-  padding: 0 1.5rem;
+}
+
+.ficha-pergunta {
+  margin-top: 1.25rem;
+}
+
+.ficha-pergunta .ficha-acoes {
+  margin-top: 0.6rem;
+}
+
+.ficha-botao {
+  min-height: 48px;
+  padding: 0 1.2rem;
   border-radius: 24px 24px 4px 24px;
   background: var(--papel);
   color: var(--tinta);
   font-weight: 800;
 }
 
-.ficha[data-cancelado="true"] .ficha-fechar,
-.ficha-fechar:hover {
+.ficha-botao:hover,
+.ficha:not([data-status="AGENDADO"]) .ficha-botao {
   background: var(--recebido-claro);
+}
+
+.ficha-ver {
+  margin-top: 0.75rem;
+  font-size: 1rem;
+}
+
+.ficha-historico {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 2px solid currentColor;
+  font-size: 1rem;
+}
+
+.ficha-historico time {
+  display: block;
+  opacity: 0.85;
 }
 
 /* Mês */
@@ -677,8 +765,8 @@
   }
 
   .navegador-titulo {
-    width: 100%;
-    font-size: 2rem;
+    flex: 1 1 55%;
+    font-size: 1.75rem;
   }
 
   .modos {

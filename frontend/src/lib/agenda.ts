@@ -1,8 +1,7 @@
-import { Horario } from "@/types";
+import { DiaDeTrabalho, Horario } from "@/types";
 
-/** O pedaço do dia que a grade mostra mesmo vazia. */
-export const ABRE = 8 * 60;
-export const FECHA = 18 * 60;
+/** O pedaço do dia que a grade mostra sem conhecer o expediente. */
+const DIA_COMUM: [number, number] = [8 * 60, 18 * 60];
 
 export const minutos = (hora: string) => {
   const [h, m] = hora.split(":").map(Number);
@@ -40,6 +39,18 @@ export function comoData(chave: string) {
 
 export const cancelado = (s: Horario) => s.status === "CANCELADO";
 
+/** Marcado de verdade: não é reserva, nem está suspenso, nem faltou. */
+export const marcado = (s: Horario) => s.status === "AGENDADO";
+
+/** O que escrever no balão além da hora. Marcado não diz nada. */
+export const SITUACAO: Record<Horario["status"], string> = {
+  AGENDADO: "",
+  RESERVADO: "aguardando resposta",
+  SUSPENSO: "sem novo horário",
+  FALTOU: "faltou",
+  CANCELADO: "desmarcado",
+};
+
 export const diaPorExtenso = (d: Date) =>
   d.toLocaleDateString("pt-BR", {
     weekday: "long",
@@ -53,7 +64,7 @@ export function porVir(lista: Horario[], agora: Date) {
   const minuto = agora.getHours() * 60 + agora.getMinutes();
   return lista
     .filter((s) => {
-      if (cancelado(s)) return false;
+      if (!marcado(s)) return false;
       const dia = s.dia;
       return dia > hoje || (dia === hoje && intervalo(s).fim > minuto);
     })
@@ -108,10 +119,24 @@ export function emFaixas(lista: Horario[]) {
 export const mesmoDia = (a: Date, b: Date) =>
   a.toDateString() === b.toDateString();
 
-/** Horas cheias da grade. Estica quando um atendimento passa das 18h. */
-export function horasDaGrade(lista: Horario[]) {
-  const ate = Math.max(FECHA, ...lista.map(fimNaGrade));
-  const de = Math.min(ABRE, ...lista.map((s) => intervalo(s).inicio));
+/** Da primeira à última hora trabalhada na semana, em minutos. */
+export function limites(dias: DiaDeTrabalho[]): [number, number] {
+  const faixas = dias.flatMap((d) => d.faixas);
+  return faixas.length
+    ? [
+        Math.min(...faixas.map((f) => minutos(f.de))),
+        Math.max(...faixas.map((f) => minutos(f.ate))),
+      ]
+    : DIA_COMUM;
+}
+
+/** Horas cheias da grade. Estica quando um horário passa do expediente. */
+export function horasDaGrade(
+  lista: Horario[],
+  [abre, fecha] = DIA_COMUM,
+) {
+  const ate = Math.max(fecha, ...lista.map(fimNaGrade));
+  const de = Math.min(abre, ...lista.map((s) => intervalo(s).inicio));
   const primeira = Math.floor(de / 60);
   return Array.from(
     { length: Math.ceil(ate / 60) - primeira },

@@ -114,3 +114,15 @@ export interface Expediente {
   atual: VersaoDoExpediente;
   futura: VersaoDoExpediente | null;
 }
+
+export interface Mudanca {
+  em: string;
+  autor: "PROFISSIONAL" | "CLIENTE" | "SISTEMA";
+  acao: string;
+  de: { dia: string; hora: string; servico: string | null } | null;
+  para: { dia: string; hora: string; servico: string | null } | null;
+}
+
+export interface HorarioAberto extends Horario {
+  historico: Mudanca[];
+}

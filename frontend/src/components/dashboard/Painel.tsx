@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Digitando } from "@/components/digitando";
-import { useAgora, useCalendar, useHorarios } from "@/hooks";
-import { chaveDoDia } from "@/lib/agenda";
+import { useAgora, useCalendar, useDados, useHorarios } from "@/hooks";
+import { Marcar } from "@/components/painel/Marcar";
+import { type DiaEHora } from "@/components/painel/Quando";
+import { chaveDoDia, comoData, hora, limites } from "@/lib/agenda";
+import { apiClient } from "@/lib/api";
 import {
   StatisticsCards,
   UpcomingSchedules,
@@ -29,10 +32,18 @@ export function Painel() {
     viewMode === "month"
       ? [monthDays[0].date, monthDays[monthDays.length - 1].date]
       : [weekDays[0], weekDays[6]];
-  const { proximos, situacao, erro, tentarDeNovo, doDia, trocando } = useHorarios(
+  const { proximos, situacao, erro, buscar, tentarDeNovo, doDia, trocando } = useHorarios(
     chaveDoDia(de),
     chaveDoDia(ate),
     chaveDoDia(agora),
+  );
+
+  const { dados: expediente } = useDados(apiClient.getExpediente);
+  const [marcando, setMarcando] = useState<DiaEHora | true | null>(null);
+  const abrirEm = useCallback(
+    (dia: Date, minuto: number) =>
+      setMarcando({ dia: chaveDoDia(dia), hora: hora(minuto) }),
+    [],
   );
 
   // O Voltar do navegador desfaz a abertura do dia
@@ -66,7 +77,15 @@ export function Painel() {
           onNavigate={navigateDate}
           onGoToToday={goToToday}
           onViewModeChange={setViewMode}
-        />
+        >
+          <button
+            type="button"
+            className="botao"
+            onClick={() => setMarcando(true)}
+          >
+            Marcar
+          </button>
+        </DateNavigator>
         <div className="folha" data-situacao={situacao}>
           {situacao === "carregando" && (
             <div className="espera" role="status">
@@ -98,6 +117,11 @@ export function Painel() {
                 today={agora}
                 onPickDate={setCurrentDate}
                 onOpenDay={abrirDia}
+                expediente={
+                  expediente ? limites(expediente.atual.dias) : undefined
+                }
+                onMarcar={abrirEm}
+                onMudou={() => buscar(true)}
                 esperando={trocando}
                 getSchedulesForDate={doDia}
               />
@@ -108,6 +132,17 @@ export function Painel() {
             </>
           )}
         </div>
+      {marcando && (
+        <Marcar
+          quando={marcando === true ? undefined : marcando}
+          onClose={() => setMarcando(null)}
+          onMarcado={(h) => {
+            setMarcando(null);
+            setCurrentDate(comoData(h.dia));
+            buscar(true);
+          }}
+        />
+      )}
     </>
   );
 }

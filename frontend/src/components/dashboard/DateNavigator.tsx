@@ -9,6 +9,8 @@ interface DateNavigatorProps {
   onNavigate: (direction: "prev" | "next") => void;
   onGoToToday: () => void;
   onViewModeChange: (mode: ViewMode) => void;
+  /** Os botões do que dá para fazer na agenda. */
+  children?: React.ReactNode;
 }
 
 const MODOS: Record<ViewMode, { nome: string; anterior: string; seguinte: string }> = {
@@ -40,12 +42,14 @@ export function DateNavigator({
   onNavigate,
   onGoToToday,
   onViewModeChange,
+  children,
 }: DateNavigatorProps) {
   return (
     <div className="navegador">
       <h1 className="navegador-titulo" aria-live="polite">
         {titulo(viewMode, currentDate, weekDays)}
       </h1>
+      {children && <div className="navegador-acoes">{children}</div>}
       <div className="modos" role="group" aria-label="Período mostrado">
         {(Object.keys(MODOS) as ViewMode[]).map((modo) => (
           <button

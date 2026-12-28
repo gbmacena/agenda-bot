@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogClose,
@@ -5,15 +7,21 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Historico } from "@/components/painel/Historico";
+import { MudarHorario } from "@/components/painel/MudarHorario";
+import { useEnvio } from "@/components/painel/useEnvio";
 import { Horario } from "@/types";
+import { apiClient } from "@/lib/api";
 import {
-  cancelado,
   comoData,
   diaPorExtenso,
   duracaoPorExtenso,
   hora,
   intervalo,
+  minutos,
+  SITUACAO,
 } from "@/lib/agenda";
+import { agoraEmSaoPaulo } from "@/lib/agora";
 
 interface ScheduleDetailsProps {
   schedule: Horario | null;
@@ -21,6 +29,8 @@ interface ScheduleDetailsProps {
   /** Balão que abriu os detalhes: recebe o foco de volta ao fechar. */
   voltarPara?: HTMLElement;
   onClose: () => void;
+  /** Depois de mudar algo. Sem ele, como na página inicial, só mostra. */
+  onMudou?: () => void;
 }
 
 /** O balão da grade em tamanho grande, com nome e serviço inteiros. */
@@ -29,15 +39,52 @@ export function ScheduleDetails({
   hoje,
   voltarPara,
   onClose,
+  onMudou,
 }: ScheduleDetailsProps) {
+  const [passo, setPasso] = useState<"ver" | "desmarcar" | "mudar">("ver");
+  const [historico, setHistorico] = useState(false);
+  const { enviando, falha, enviar } = useEnvio();
   if (!s) return null;
+
+  const fechar = () => {
+    setPasso("ver");
+    setHistorico(false);
+    onClose();
+  };
+  const terminar = () => {
+    fechar();
+    onMudou?.();
+  };
+
+  if (passo === "mudar")
+    return (
+      <MudarHorario
+        horario={s}
+        onClose={() => setPasso("ver")}
+        onMudado={terminar}
+      />
+    );
+
   const { duracao, fim } = intervalo(s);
+  const agora = agoraEmSaoPaulo();
+  const comecou =
+    comoData(s.dia).getTime() + minutos(s.hora) * 60_000 <= agora.getTime();
+  const agendado = s.status === "AGENDADO";
+  const mexe = !!onMudou && (s.status === "SUSPENSO" || (agendado && !comecou));
+
+  const fazer = (acao: () => Promise<unknown>, feito: string) =>
+    enviar(async () => {
+      await acao();
+      toast.success(feito);
+      terminar();
+    });
+
   return (
-    <Dialog open onOpenChange={(aberto) => !aberto && onClose()}>
+    <Dialog open onOpenChange={(aberto) => !aberto && fechar()}>
       <DialogContent
         className="ficha"
-        data-hoje={hoje}
-        data-cancelado={cancelado(s)}
+        data-hoje={hoje && agendado}
+        data-status={s.status}
         showCloseButton={false}
         onCloseAutoFocus={(e) => {
           e.preventDefault();
@@ -50,15 +97,115 @@ export function ScheduleDetails({
           {s.servico.nome}
         </DialogDescription>
         <p>
-          {s.dia && (
-            <span className="ficha-dia">
-              {diaPorExtenso(comoData(s.dia))}
-            </span>
-          )}
+          <span className="ficha-dia">{diaPorExtenso(comoData(s.dia))}</span>
           Até {hora(fim)}, {duracaoPorExtenso(duracao)}
-          {cancelado(s) && <strong>Cancelado</strong>}
+          {!agendado && (
+            <strong className="ficha-situacao">{SITUACAO[s.status]}</strong>
+          )}
         </p>
-        <DialogClose className="ficha-fechar">Fechar</DialogClose>
+        {s.conflitoAntigo && mexe && (
+          <p className="ficha-conflito">
+            Cruza com outro horário. Mude um dos dois.
+          </p>
+        )}
+        {falha && (
+          <p className="ficha-conflito" role="alert">
+            {falha}
+          </p>
+        )}
+
+        {passo === "desmarcar" ? (
+          <div className="ficha-pergunta">
+            <strong>Quem desmarcou?</strong>
+            <div className="ficha-acoes">
+              {(["CLIENTE", "PROFISSIONAL"] as const).map((quem) => (
+                <button
+                  key={quem}
+                  type="button"
+                  className="ficha-botao"
+                  aria-disabled={enviando}
+                  onClick={() =>
+                    fazer(
+                      () => apiClient.desmarcar(s.id, quem),
+                      `${s.cliente.nome} foi desmarcado da agenda.`,
+                    )
+                  }
+                >
+                  {quem === "CLIENTE" ? "O cliente" : "Eu"}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="ligacao"
+                onClick={() => setPasso("ver")}
+              >
+                Voltar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="ficha-acoes">
+            {mexe && (
+              <>
+                <button
+                  type="button"
+                  className="ficha-botao"
+                  onClick={() => setPasso("mudar")}
+                >
+                  Mudar
+                </button>
+                <button
+                  type="button"
+                  className="ficha-botao"
+                  onClick={() => setPasso("desmarcar")}
+                >
+                  Desmarcar
+                </button>
+              </>
+            )}
+            {onMudou && agendado && comecou && (
+              <button
+                type="button"
+                className="ficha-botao"
+                aria-disabled={enviando}
+                onClick={() =>
+                  fazer(() => apiClient.faltou(s.id), "Falta anotada.")
+                }
+              >
+                Faltou
+              </button>
+            )}
+            {onMudou && s.status === "FALTOU" && (
+              <button
+                type="button"
+                className="ficha-botao"
+                aria-disabled={enviando}
+                onClick={() =>
+                  fazer(() => apiClient.desfazerFalta(s.id), "Falta desfeita.")
+                }
+              >
+                Desfazer falta
+              </button>
+            )}
+            <DialogClose className={mexe ? "ligacao" : "ficha-botao"}>
+              Fechar
+            </DialogClose>
+          </div>
+        )}
+
+        {onMudou &&
+          passo === "ver" &&
+          (historico ? (
+            <Historico id={s.id} />
+          ) : (
+            <button
+              type="button"
+              className="ligacao ficha-ver"
+              onClick={() => setHistorico(true)}
+            >
+              Ver mudanças
+            </button>
+          ))}
       </DialogContent>
     </Dialog>
   );

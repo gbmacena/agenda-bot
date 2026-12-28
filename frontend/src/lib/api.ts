@@ -11,6 +11,7 @@ import {
   DiaDeTrabalho,
   Expediente,
   Horario,
+  HorarioAberto,
   Servico,
 } from "@/types";
 
@@ -81,6 +82,19 @@ class ApiClient {
   getHorarios = (de: string, ate: string) =>
     this.pedir<Horario[]>("get", "/horarios", { de, ate });
 
+  getHorario = (id: string) =>
+    this.pedir<HorarioAberto>("get", `/horarios/${id}`);
+  marcar = (dados: Lugar & { clienteId: string; servicoId: string }) =>
+    this.pedir<Horario>("post", "/horarios", dados);
+  mudarHorario = (id: string, dados: Partial<Lugar> & { servicoId?: string }) =>
+    this.pedir<Horario>("patch", `/horarios/${id}`, dados);
+  desmarcar = (id: string, quem: "CLIENTE" | "PROFISSIONAL") =>
+    this.pedir<Horario>("post", `/horarios/${id}/cancelamento`, { quem });
+  faltou = (id: string) =>
+    this.pedir<Horario>("put", `/horarios/${id}/falta`);
+  desfazerFalta = (id: string) =>
+    this.pedir<Horario>("delete", `/horarios/${id}/falta`);
+
   getClientes = (arquivados = false) =>
     this.pedir<ClienteDaLista[]>("get", "/clientes", { arquivados });
   getCliente = (id: string) =>
@@ -117,6 +131,14 @@ class ApiClient {
   mudarPerfil = (
     dados: Partial<Pick<User, "name" | "whatsappNumber" | "atendeFeriado">>,
   ) => this.pedir<User>("patch", "/user/profile", dados);
+}
+
+/** Onde e por quanto tempo. "mesmoAssim" libera fora do expediente, bloqueio e feriado. */
+export interface Lugar {
+  dia: string;
+  hora: string;
+  duracaoMin?: number;
+  mesmoAssim?: boolean;
 }
 
 export type DadosDoCliente = Pick<Cliente, "nome" | "telefone">;

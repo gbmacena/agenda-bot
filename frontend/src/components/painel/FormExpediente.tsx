@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { chaveDoDia } from "@/lib/agenda";
+import { hojeEmSaoPaulo } from "@/lib/agora";
 import { apiClient } from "@/lib/api";
 import { diaEscrito } from "@/lib/texto";
 import { Expediente, Faixa, Horario } from "@/types";
@@ -30,7 +30,7 @@ export function FormExpediente({
   expediente: { atual, futura },
   onMudou,
 }: FormExpedienteProps) {
-  const hoje = chaveDoDia(new Date());
+  const hoje = hojeEmSaoPaulo();
   const [valeDesde, setValeDesde] = useState(hoje);
   const [semana, setSemana] = useState<Faixa[][]>(() =>
     DIAS.map((_, d) => atual.dias.find((x) => x.diaSemana === d)?.faixas ?? []),
