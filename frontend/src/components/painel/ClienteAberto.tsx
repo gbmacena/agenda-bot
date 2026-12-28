@@ -1,0 +1,263 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
+import { formatPhoneNumber } from "@/components/ui/phone-input";
+import { useDados } from "@/hooks";
+import { chaveDoDia, duracaoPorExtenso } from "@/lib/agenda";
+import { apiClient } from "@/lib/api";
+import { diaEscrito, noWhatsapp, reais } from "@/lib/texto";
+import { Cliente, Horario } from "@/types";
+import { Campo } from "./Campo";
+import { Buscando, Falhou } from "./Estado";
+import { FormCliente } from "./FormCliente";
+import { Acoes, Janela } from "./Janela";
+import { useEnvio } from "./useEnvio";
+
+const SITUACAO: Partial<Record<Horario["status"], string>> = {
+  CANCELADO: "Desmarcado",
+  FALTOU: "Faltou",
+  SUSPENSO: "Sem novo horário",
+};
+
+function Linha({ h }: { h: Horario }) {
+  return (
+    <li>
+      <div>
+        <strong>
+          {diaEscrito(h.dia)}, {h.hora}
+        </strong>
+        <span>
+          {h.servico.nome}, {duracaoPorExtenso(h.duracaoMin)}
+          {h.precoCentavos !== null && `, ${reais(h.precoCentavos)}`}
+        </span>
+        <span>{SITUACAO[h.status]}</span>
+      </div>
+    </li>
+  );
+}
+
+export function ClienteAberto({ id }: { id: string }) {
+  const buscar = useCallback(() => apiClient.getCliente(id), [id]);
+  const { dados: cliente, erro, recarregar } = useDados(buscar);
+  const [janela, setJanela] = useState<"editar" | "juntar" | null>(null);
+  const { enviando, enviar } = useEnvio();
+
+  if (erro)
+    return (
+      <div className="tela-folha">
+        {erro.status === 404 ? (
+          <div className="aviso">
+            <h2>Este cadastro não existe</h2>
+            <p>Ele pode ter sido juntado a outro.</p>
+            <Link href="/dashboard/clientes" className="ligacao">
+              Ver todos os clientes
+            </Link>
+          </div>
+        ) : (
+          <Falhou
+            titulo="O cadastro não carregou"
+            mensagem={erro.mensagem}
+            onRetry={recarregar}
+          />
+        )}
+      </div>
+    );
+  if (!cliente)
+    return (
+      <div className="tela-folha">
+        <Buscando oque="o cadastro" />
+      </div>
+    );
+
+  const hoje = chaveDoDia(new Date());
+  const vale = (h: Horario) => h.status === "AGENDADO" && h.dia >= hoje;
+  const proximos = cliente.horarios.filter(vale).reverse();
+  const outros = cliente.horarios.filter((h) => !vale(h));
+
+  const arquivar = () =>
+    enviar(async () => {
+      await apiClient.mudarCliente(id, { arquivado: !cliente.arquivado });
+      toast.success(
+        cliente.arquivado
+          ? `${cliente.nome} voltou para a lista.`
+          : `${cliente.nome} foi para os arquivados.`,
+      );
+      await recarregar();
+    }).then((e) => e && toast.error(e.mensagem));
+
+  return (
+    <>
+      <div className="tela-topo">
+        <div>
+          <Link href="/dashboard/clientes" className="ligacao">
+            Clientes
+          </Link>
+          <h1>{cliente.nome}</h1>
+        </div>
+      </div>
+      <div className="tela-folha tela-dupla">
+        <section>
+          <h2>Dados</h2>
+          {cliente.telefone ? (
+            <p>
+              <a
+                className="ligacao"
+                href={noWhatsapp(cliente.telefone)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {formatPhoneNumber(cliente.telefone)}
+              </a>
+            </p>
+          ) : (
+            <p>Sem WhatsApp cadastrado.</p>
+          )}
+          {cliente.arquivado && <p>Está nos arquivados.</p>}
+          <div className="acoes">
+            <button
+              type="button"
+              className="ligacao"
+              onClick={() => setJanela("editar")}
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              className="ligacao"
+              onClick={() => setJanela("juntar")}
+            >
+              Juntar com outro cadastro
+            </button>
+            <button
+              type="button"
+              className="ligacao"
+              onClick={arquivar}
+              aria-disabled={enviando}
+            >
+              {cliente.arquivado ? "Tirar dos arquivados" : "Arquivar"}
+            </button>
+          </div>
+        </section>
+        <section>
+          <h2>Próximos horários</h2>
+          {proximos.length ? (
+            <ul className="lista">
+              {proximos.map((h) => (
+                <Linha key={h.id} h={h} />
+              ))}
+            </ul>
+          ) : (
+            <p>Nada marcado daqui para a frente.</p>
+          )}
+          {outros.length > 0 && (
+            <>
+              <h2>Antes</h2>
+              <ul className="lista">
+                {outros.map((h) => (
+                  <Linha key={h.id} h={h} />
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      </div>
+      {janela === "editar" && (
+        <FormCliente
+          cliente={cliente}
+          onClose={() => setJanela(null)}
+          onSalvo={() => {
+            setJanela(null);
+            recarregar();
+          }}
+        />
+      )}
+      {janela === "juntar" && (
+        <Juntar
+          cliente={cliente}
+          onClose={() => setJanela(null)}
+          onJunto={() => {
+            setJanela(null);
+            recarregar();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+interface JuntarProps {
+  cliente: Cliente;
+  onClose: () => void;
+  onJunto: () => void;
+}
+
+function Juntar({ cliente, onClose, onJunto }: JuntarProps) {
+  const { dados, erro } = useDados(apiClient.getClientes);
+  const [outroId, setOutroId] = useState("");
+  const { enviando, falha, enviar } = useEnvio();
+  const outros = dados?.filter((c) => c.id !== cliente.id);
+  const outro = outros?.find((c) => c.id === outroId);
+
+  return (
+    <Janela
+      titulo="Juntar cadastros"
+      apoio={`Para quando a mesma pessoa foi cadastrada duas vezes. ${cliente.nome} é o cadastro que fica.`}
+      onClose={onClose}
+    >
+      <form
+        className="formulario"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!outro) return;
+          enviar(async () => {
+            const { horariosMovidos: n } = await apiClient.juntarClientes(
+              cliente.id,
+              outro.id,
+            );
+            toast.success(
+              n === 1 ? "1 horário passou para cá." : `${n} horários passaram para cá.`,
+            );
+            onJunto();
+          });
+        }}
+      >
+        <Campo rotulo="Qual cadastro deixa de existir?">
+          {(l) => (
+            <select
+              {...l}
+              value={outroId}
+              onChange={(e) => setOutroId(e.target.value)}
+            >
+              <option value="">{outros ? "Escolha" : "Buscando"}</option>
+              {outros?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+          )}
+        </Campo>
+        {outro && (
+          <p>
+            Os horários de <strong>{outro.nome}</strong> passam para{" "}
+            <strong>{cliente.nome}</strong>. Isso não pode ser desfeito.
+          </p>
+        )}
+        {(falha || erro) && (
+          <p className="falha" role="alert">
+            {falha || erro?.mensagem}
+          </p>
+        )}
+        <Acoes
+          enviando={enviando}
+          parado="Juntar"
+          andando="Juntando"
+          onClose={onClose}
+          desligado={!outro}
+        />
+      </form>
+    </Janela>
+  );
+}

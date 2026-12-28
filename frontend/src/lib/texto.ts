@@ -1,0 +1,48 @@
+import { comoData } from "@/lib/agenda";
+
+/** "18 de dezembro", com o ano só quando está a mais de seis meses. */
+export function diaEscrito(dia: string) {
+  const data = comoData(dia);
+  const longe = Math.abs(data.getTime() - Date.now()) > 180 * 86_400_000;
+  return data.toLocaleDateString("pt-BR", {
+    day: "numeric",
+    month: "long",
+    year: longe ? "numeric" : undefined,
+  });
+}
+
+/** "sexta, 15 de janeiro" */
+export function diaComSemana(dia: string) {
+  const data = comoData(dia);
+  const semana = data
+    .toLocaleDateString("pt-BR", { weekday: "long" })
+    .replace("-feira", "");
+  return `${semana}, ${data.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}`;
+}
+
+export const reais = (centavos: number) =>
+  (centavos / 100).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: centavos % 100 ? 2 : 0,
+  });
+
+/** De "90", "90,5" ou "1.200,00" para centavos. Vazio é sem preço; undefined é ilegível. */
+export function emCentavos(texto: string): number | null | undefined {
+  const limpo = texto.replace(/[R$\s]/g, "");
+  if (!limpo) return null;
+  if (!/^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/.test(limpo)) return undefined;
+  return Math.round(Number(limpo.replace(/\./g, "").replace(",", ".")) * 100);
+}
+
+/** Para procurar nome sem ligar para acento nem maiúscula. */
+export const semAcento = (texto: string) =>
+  texto
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .trim();
+
+/** Abre a conversa no WhatsApp de quem clicou, com a mensagem escrita. */
+export const noWhatsapp = (telefone: string, mensagem = "") =>
+  `https://wa.me/${telefone}${mensagem && `?text=${encodeURIComponent(mensagem)}`}`;

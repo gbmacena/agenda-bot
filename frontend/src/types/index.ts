@@ -37,6 +37,7 @@ export interface User {
   name: string;
   email: string;
   whatsappNumber: string | null;
+  atendeFeriado?: boolean;
   createdAt: string;
 }
 
@@ -65,4 +66,51 @@ export type ViewMode = "day" | "week" | "month";
 export interface CalendarDay {
   date: Date;
   isCurrentMonth: boolean;
+}
+
+export interface Cliente {
+  id: string;
+  nome: string;
+  telefone: string | null;
+  arquivado: boolean;
+}
+
+export interface ClienteDaLista extends Cliente {
+  /** Como "2026-12-18" */
+  ultimaVisita: string | null;
+  /** Como "2027-01-15 14:00" */
+  proximo: string | null;
+}
+
+export interface ClienteAberto extends Cliente {
+  horarios: Horario[];
+}
+
+export interface Servico {
+  id: string;
+  nome: string;
+  duracaoMin: number;
+  precoCentavos: number | null;
+  arquivado: boolean;
+}
+
+export interface Faixa {
+  de: string;
+  ate: string;
+}
+
+export interface DiaDeTrabalho {
+  /** 0 domingo a 6 sábado */
+  diaSemana: number;
+  faixas: Faixa[];
+}
+
+export interface VersaoDoExpediente {
+  valeDesde: string;
+  dias: DiaDeTrabalho[];
+}
+
+export interface Expediente {
+  atual: VersaoDoExpediente;
+  futura: VersaoDoExpediente | null;
 }

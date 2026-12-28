@@ -1,14 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { toast } from "sonner";
 import { Digitando } from "@/components/digitando";
-import { Logo } from "@/components/logo";
 import { useAgora, useCalendar, useHorarios } from "@/hooks";
 import { chaveDoDia } from "@/lib/agenda";
-import { useAuth } from "@/lib/auth";
 import {
   StatisticsCards,
   UpcomingSchedules,
@@ -17,8 +12,6 @@ import {
 } from "@/components/dashboard";
 
 export function Painel() {
-  const { user, logout } = useAuth();
-  const router = useRouter();
   const agora = useAgora();
   const {
     viewMode,
@@ -41,12 +34,6 @@ export function Painel() {
     chaveDoDia(ate),
     chaveDoDia(agora),
   );
-
-  const handleLogout = () => {
-    logout();
-    toast.success("Você saiu da sua conta.");
-    router.push("/");
-  };
 
   // O Voltar do navegador desfaz a abertura do dia
   useEffect(() => {
@@ -71,18 +58,7 @@ export function Painel() {
   };
 
   return (
-    <div className="painel">
-      <header className="painel-topo">
-        <Link href="/" aria-label="AgendaBot, página inicial">
-          <Logo />
-        </Link>
-        <span className="painel-dono">{user?.name}</span>
-        <button type="button" className="painel-sair" onClick={handleLogout}>
-          Sair
-        </button>
-      </header>
-
-      <main className="painel-corpo">
+    <>
         <DateNavigator
           viewMode={viewMode}
           currentDate={currentDate}
@@ -132,7 +108,6 @@ export function Painel() {
             </>
           )}
         </div>
-      </main>
-    </div>
+    </>
   );
 }

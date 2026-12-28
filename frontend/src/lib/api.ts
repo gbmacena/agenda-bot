@@ -5,7 +5,13 @@ import {
   LoginData,
   AuthResponse,
   User,
+  Cliente,
+  ClienteAberto,
+  ClienteDaLista,
+  DiaDeTrabalho,
+  Expediente,
   Horario,
+  Servico,
 } from "@/types";
 
 class ApiClient {
@@ -58,14 +64,62 @@ class ApiClient {
     return response.data;
   }
 
-  /** Os horários de um período, com o primeiro e o último dia incluídos. */
-  async getHorarios(de: string, ate: string): Promise<Horario[]> {
-    const response = await this.client.get<ApiResponse<Horario[]>>(
-      "/horarios",
-      { params: { de, ate } },
-    );
-    return response.data.data ?? [];
+  private async pedir<T>(
+    method: "get" | "post" | "put" | "patch" | "delete",
+    url: string,
+    data?: object,
+  ): Promise<T> {
+    const response = await this.client.request<{ data: T }>({
+      method,
+      url,
+      ...(method === "get" ? { params: data } : { data }),
+    });
+    return response.data.data;
   }
+
+  /** Os horários de um período, com o primeiro e o último dia incluídos. */
+  getHorarios = (de: string, ate: string) =>
+    this.pedir<Horario[]>("get", "/horarios", { de, ate });
+
+  getClientes = (arquivados = false) =>
+    this.pedir<ClienteDaLista[]>("get", "/clientes", { arquivados });
+  getCliente = (id: string) =>
+    this.pedir<ClienteAberto>("get", `/clientes/${id}`);
+  criarCliente = (dados: DadosDoCliente) =>
+    this.pedir<Cliente>("post", "/clientes", dados);
+  mudarCliente = (
+    id: string,
+    dados: Partial<DadosDoCliente> & { arquivado?: boolean },
+  ) => this.pedir<Cliente>("patch", `/clientes/${id}`, dados);
+  juntarClientes = (id: string, outroId: string) =>
+    this.pedir<Cliente & { horariosMovidos: number }>(
+      "post",
+      `/clientes/${id}/juncao`,
+      { outroId },
+    );
+
+  getServicos = () => this.pedir<Servico[]>("get", "/servicos");
+  criarServico = (dados: DadosDoServico) =>
+    this.pedir<Servico>("post", "/servicos", dados);
+  mudarServico = (
+    id: string,
+    dados: Partial<DadosDoServico> & { arquivado?: boolean },
+  ) => this.pedir<Servico>("patch", `/servicos/${id}`, dados);
+
+  getExpediente = () => this.pedir<Expediente>("get", "/expediente");
+  mudarExpediente = (valeDesde: string, dias: DiaDeTrabalho[]) =>
+    this.pedir<Expediente & { ficaramFora: Horario[] }>("put", "/expediente", {
+      valeDesde,
+      dias,
+    });
+
+  getPerfil = () => this.pedir<User>("get", "/user/profile");
+  mudarPerfil = (
+    dados: Partial<Pick<User, "name" | "whatsappNumber" | "atendeFeriado">>,
+  ) => this.pedir<User>("patch", "/user/profile", dados);
 }
+
+export type DadosDoCliente = Pick<Cliente, "nome" | "telefone">;
+export type DadosDoServico = Omit<Servico, "id" | "arquivado">;
 
 export const apiClient = new ApiClient();

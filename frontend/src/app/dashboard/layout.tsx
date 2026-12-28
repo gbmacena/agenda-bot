@@ -3,7 +3,10 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import { Topo } from "@/components/painel/Topo";
 import { Digitando } from "@/components/digitando";
+import "./painel.css";
+import "./telas.css";
 
 export default function DashboardLayout({
   children,
@@ -34,5 +37,10 @@ export default function DashboardLayout({
     );
   }
 
-  return <>{children}</>;
+  return (
+    <div className="painel">
+      <Topo />
+      <main className="painel-corpo">{children}</main>
+    </div>
+  );
 }

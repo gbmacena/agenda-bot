@@ -7,6 +7,8 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   login: (token: string, user: User) => void;
+  /** Atualiza os dados guardados depois de mudar a conta. */
+  atualizar: (user: User) => void;
   logout: () => void;
   isLoading: boolean;
 }
@@ -46,6 +48,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("user", JSON.stringify(newUser));
   };
 
+  const atualizar = (novo: User) => {
+    setUser(novo);
+    localStorage.setItem("user", JSON.stringify(novo));
+  };
+
   const logout = () => {
     setToken(null);
     setUser(null);
@@ -55,7 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, login, logout, isLoading }}
+      value={{ user, token, login, atualizar, logout, isLoading }}
     >
       {children}
     </AuthContext.Provider>
