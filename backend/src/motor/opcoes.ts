@@ -54,6 +54,23 @@ export const melhorPrimeiro = (a: Opcao, b: Opcao) =>
   (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0) ||
   a.de - b.de;
 
+/** A conta de um lugar dentro de uma faixa livre. */
+export function avaliar(
+  p: Pedido,
+  dia: Dia,
+  f: Faixa,
+  de: number,
+  menorServico: number,
+): Opcao {
+  const ate = de + p.duracao;
+  const { custo: pessoa, dias, minutos } = custoDaPessoa(p, dia, de);
+  const doDia =
+    custoDaSobra(de - f.de, menorServico) +
+    custoDaSobra(f.ate - ate, menorServico) -
+    custoDaSobra(f.ate - f.de, menorServico);
+  return { dia, de, ate, custo: doDia + pessoa, pessoa, dias, minutos };
+}
+
 /** Todos os lugares do dia em que o pedido cabe, do melhor para o pior. */
 export function opcoesDoDia(
   p: Pedido,
@@ -62,28 +79,11 @@ export function opcoesDoDia(
   menorServico: number,
 ): Opcao[] {
   if (p.diasOcupados?.has(dia)) return [];
-  const opcoes: Opcao[] = [];
-  for (const f of livres) {
-    const antes = custoDaSobra(f.ate - f.de, menorServico);
-    for (const de of comecos(f, p.duracao)) {
-      const ate = de + p.duracao;
-      const { custo: pessoa, dias, minutos } = custoDaPessoa(p, dia, de);
-      const doDia =
-        custoDaSobra(de - f.de, menorServico) +
-        custoDaSobra(f.ate - ate, menorServico) -
-        antes;
-      opcoes.push({
-        dia,
-        de,
-        ate,
-        custo: doDia + pessoa,
-        pessoa,
-        dias,
-        minutos,
-      });
-    }
-  }
-  return opcoes.sort(melhorPrimeiro);
+  return livres
+    .flatMap((f) =>
+      comecos(f, p.duracao).map((de) => avaliar(p, dia, f, de, menorServico)),
+    )
+    .sort(melhorPrimeiro);
 }
 
 export const cruza = (a: Opcao, b: Opcao) =>
