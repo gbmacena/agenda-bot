@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsString } from 'class-validator';
-import { EhDia, PodeFaltar } from '../common/validacao';
+import { EhDia, EhHora, EhHoraFinal, PodeFaltar } from '../common/validacao';
 import { Duracao } from '../servicos/servicos.dto';
 
 export class SugestoesDto {
@@ -23,4 +23,23 @@ export class SugestoesDto {
   @Type(() => Number)
   @Duracao()
   duracaoMin?: number;
+}
+
+export class AdiantamentosDto {
+  /** @example "2027-01-14" */
+  @EhDia()
+  dia!: string;
+
+  /** @example "14:00" */
+  @EhHora()
+  de!: string;
+
+  /** @example "15:00" */
+  @EhHoraFinal()
+  ate!: string;
+
+  /** Quem acabou de desmarcar não entra na lista */
+  @PodeFaltar()
+  @IsString({ message: 'Cliente inválido.' })
+  menosCliente?: string;
 }

@@ -9,6 +9,7 @@ import {
 import { habito } from './habito';
 import { livresDoDia, primeiroMinuto } from './livres';
 import { melhoresHorarios } from './melhores-horarios';
+import { quemAdianta } from './quem-adianta';
 import type { Agenda, Pedido, Sugestao } from './tipos';
 
 const QUA = '2027-01-13';
@@ -146,6 +147,55 @@ describe('melhores horários', () => {
   });
 });
 
+describe('quem adianta', () => {
+  const [faixa] = dia(['14:00-15:00']);
+  const vaga = { dia: QUI, faixa, menorServico: 30 };
+  const quem = (id: string, d: string, hora: string, duracao: number) => ({
+    id,
+    clienteId: id,
+    nome: id,
+    duracao,
+    tipo: 'MOVER' as const,
+    dia: d,
+    min: emMinutos(hora),
+  });
+
+  it('exemplo 5: do mais parecido ao que deixa buraco', () => {
+    const lista = quemAdianta(vaga, [
+      quem('Fábio', SEX, '15:00', 45),
+      quem('Hugo', '2027-01-16', '10:00', 90),
+      { ...quem('Gil', SEX, '14:00', 60), fixo: true },
+      quem('Duda', SEX, '09:00', 60),
+      quem('Eva', '2027-01-18', '14:00', 30),
+      quem('Caio', SEX, '14:00', 60),
+    ]);
+    expect(
+      lista.map((s) => `${s.pedidoId} ${emHora(s.de)} (${s.custo})`),
+    ).toEqual([
+      'Caio 14:00 (-1)',
+      'Gil 14:00 (9)',
+      'Eva 14:00 (12)',
+      'Duda 14:00 (17)',
+      'Fábio 14:15 (20)',
+    ]);
+    expect(textos(lista[0])).toEqual([
+      'Mesma hora de antes',
+      'Só um dia antes',
+    ]);
+    expect(textos(lista[3]).at(-1)).toBe('Passa da manhã para a tarde');
+    expect(textos(lista[4]).at(-1)).toMatch(/^Deixa 15 min livres/);
+  });
+
+  it('quem não tem telefone fica atrás, e quem já vem no dia não entra', () => {
+    const lista = quemAdianta(vaga, [
+      { ...quem('Caio', SEX, '14:00', 60), semTelefone: true },
+      { ...quem('Bia', SEX, '14:00', 60), diasOcupados: new Set([QUI]) },
+      quem('Duda', SEX, '09:00', 60),
+    ]);
+    expect(lista.map((s) => s.pedidoId)).toEqual(['Duda', 'Caio']);
+  });
+});
+
 describe('hábito', () => {
   const visitas = (...lista: string[]) =>
     lista.map((v) => {
@@ -215,6 +265,44 @@ describe('5.000 agendas sorteadas', () => {
     }
     // Garante que o teste não passou por não haver o que conferir
     expect(sugeridos).toBeGreaterThan(5000);
+  });
+});
+
+describe('5.000 vagas sorteadas', () => {
+  it('ao desmarcar, quem adianta cabe, e a ordem não muda', () => {
+    let achados = 0;
+    for (let semente = 1; semente <= 5000; semente++) {
+      const s = sorteador(semente);
+      const { mapa, agenda } = sortearAgenda(s);
+      const dias = [...agenda.livres].filter(([, l]) => l.length);
+      if (!dias.length) continue;
+      const [d, livres] = s.um(dias);
+      const vaga = {
+        dia: d,
+        faixa: s.um(livres),
+        menorServico: agenda.menorServico,
+      };
+      const pedidos = Array.from({ length: 6 }, (_, i) =>
+        sortearPedido(s, String(i), {
+          dia: `2027-01-${s.inteiro(20, 28)}`,
+          semTelefone: s.real() < 0.2,
+        }),
+      );
+      const lista = quemAdianta(vaga, pedidos);
+      achados += lista.length;
+      for (const o of lista) {
+        const p = pedidos.find((x) => x.id === o.pedidoId)!;
+        const erros = problemas(mapa.get(d), p, o);
+        for (const m of o.motivos) {
+          if (!verdade(m, o, p, agenda)) erros.push(`mentira: ${m.texto}`);
+        }
+        if (!o.motivos.length) erros.push('sem motivo');
+        if (erros.length)
+          throw new Error(`semente ${semente}: ${erros.join()}`);
+      }
+      expect(quemAdianta(vaga, s.embaralhar(pedidos))).toEqual(lista);
+    }
+    expect(achados).toBeGreaterThan(5000);
   });
 });
 

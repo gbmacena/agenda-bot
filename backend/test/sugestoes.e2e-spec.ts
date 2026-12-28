@@ -121,3 +121,76 @@ describe('sugestões ao marcar', () => {
     expect(status).toBe(404);
   });
 });
+
+describe('quem pode adiantar', () => {
+  let api: Api;
+  let eu: Sessao;
+  const dia = diaComum(20);
+  const outro = diaComum(22);
+
+  beforeAll(async () => {
+    api = await subirApi();
+  });
+  afterAll(() => api.fechar());
+  beforeEach(async () => {
+    eu = await api.entrar();
+    // O dia inteiro tomado, menos das 14:00 às 15:00
+    await gravarHorario(api.prisma, eu.dono.id, dia, '08:00', {
+      duracaoMin: 360,
+    });
+    await gravarHorario(api.prisma, eu.dono.id, dia, '15:00', {
+      duracaoMin: 180,
+    });
+  });
+
+  const pedir = (mais = '') =>
+    eu.pedir('get', `/adiantamentos?dia=${dia}&de=14:00&ate=15:00${mais}`);
+
+  it('mostra quem cabe, com a mensagem pronta e sem mudar nada', async () => {
+    const caio = await gravarHorario(api.prisma, eu.dono.id, outro, '14:00', {
+      cliente: 'Caio',
+    });
+    await gravarHorario(api.prisma, eu.dono.id, outro, '08:00', {
+      cliente: 'Não cabe',
+      duracaoMin: 90,
+    });
+    await gravarHorario(api.prisma, eu.dono.id, outro, '16:00', {
+      cliente: 'Desmarcado',
+      status: 'CANCELADO',
+    });
+
+    const { status, dados } = await pedir();
+
+    expect(status).toBe(200);
+    expect(dados.vaga).toEqual({ dia, de: '14:00', ate: '15:00' });
+    expect(dados.candidatos).toHaveLength(1);
+    expect(dados.candidatos[0]).toMatchObject({
+      horarioId: caio.id,
+      de: { dia: outro, hora: '14:00' },
+      para: { dia, hora: '14:00' },
+    });
+    expect(dados.candidatos[0].mensagem).toMatch(
+      /^Oi, Caio! Abriu um horário n[ao] .+, às 14:00\./,
+    );
+    expect(
+      (await api.prisma.horario.findUniqueOrThrow({ where: { id: caio.id } }))
+        .inicio,
+    ).toEqual(caio.inicio);
+
+    const sem = await pedir(`&menosCliente=${caio.clienteId}`);
+    expect(sem.dados.candidatos).toEqual([]);
+  });
+
+  it('vaga que já foi ocupada devolve lista vazia, e não erro', async () => {
+    await gravarHorario(api.prisma, eu.dono.id, dia, '14:00');
+    const { status, dados } = await pedir();
+    expect(status).toBe(200);
+    expect(dados).toEqual({ vaga: null, candidatos: [] });
+  });
+
+  it('não mostra cliente de outra conta', async () => {
+    const outra = await api.entrar();
+    await gravarHorario(api.prisma, outra.dono.id, outro, '14:00');
+    expect((await pedir()).dados.candidatos).toEqual([]);
+  });
+});

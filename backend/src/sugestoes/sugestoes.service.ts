@@ -1,8 +1,22 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { noBrasil } from '../common/datas';
+import {
+  DIA_MIN,
+  emHora,
+  emMinutos,
+  instante,
+  noBrasil,
+  somarDias,
+} from '../common/datas';
+import { diaFalado, noDia } from '../common/texto';
+import { OCUPAM } from '../horarios/agenda-travada';
+import { lugarDe } from '../horarios/regras';
+import { comNomes, mostrarHorario } from '../horarios/horarios.saida';
+import { carregarAgenda } from '../motor/carregar-agenda';
+import { quemAdianta } from '../motor/quem-adianta';
 import { PrismaService } from '../prisma/prisma.service';
 import { sugerir } from './sugerir';
-import type { SugestoesDto } from './sugestoes.dto';
+import type { AdiantamentosDto, SugestoesDto } from './sugestoes.dto';
+import type { AdiantamentosSaida } from './sugestoes.saida';
 
 @Injectable()
 export class SugestoesService {
@@ -24,5 +38,81 @@ export class SugestoesService {
       dia: dto.aPartirDe ?? noBrasil(agora).dia,
       agora,
     });
+  }
+
+  /**
+   * Não reserva nada: a mensagem pode ir para mais de uma pessoa, e o
+   * profissional move quem responder.
+   */
+  async aoDesmarcar(
+    userId: string,
+    { dia, de, ate, menosCliente }: AdiantamentosDto,
+  ): Promise<AdiantamentosSaida> {
+    const agora = new Date();
+    const { livres, menorServico } = await carregarAgenda(this.prisma, userId, {
+      de: dia,
+      ate: dia,
+      agora,
+    });
+    // A vaga é o espaço inteiro, com o que já estava livre ao lado
+    const faixa = livres
+      .get(dia)
+      ?.find((f) => f.de < emMinutos(ate) && f.ate > emMinutos(de));
+    if (!faixa) return { vaga: null, candidatos: [] };
+
+    const depois = await this.prisma.horario.findMany({
+      where: {
+        userId,
+        status: 'AGENDADO',
+        inicio: {
+          gte: instante(dia, faixa.ate),
+          lt: instante(somarDias(dia, 31), 0),
+        },
+        clienteId: { not: menosCliente },
+      },
+      include: comNomes,
+    });
+    const noMesmoDia = await this.prisma.horario.findMany({
+      where: {
+        userId,
+        status: { in: [...OCUPAM] },
+        inicio: { gte: instante(dia, 0), lt: instante(dia, DIA_MIN) },
+      },
+      select: { id: true, clienteId: true },
+    });
+
+    const horarios = new Map(depois.map((h) => [h.id, h]));
+    const lista = quemAdianta(
+      { dia, faixa, menorServico },
+      depois.map((h) => ({
+        id: h.id,
+        clienteId: h.clienteId,
+        nome: h.cliente.nome,
+        tipo: 'MOVER',
+        semTelefone: !h.cliente.telefone,
+        ...lugarDe(h),
+        diasOcupados: new Set(
+          noMesmoDia.some((o) => o.clienteId === h.clienteId && o.id !== h.id)
+            ? [dia]
+            : [],
+        ),
+      })),
+    );
+    return {
+      vaga: { dia, de: emHora(faixa.de), ate: emHora(faixa.ate) },
+      candidatos: lista.map((s) => {
+        const h = mostrarHorario(horarios.get(s.pedidoId)!);
+        const hora = emHora(s.de);
+        return {
+          horarioId: h.id,
+          cliente: h.cliente,
+          servico: h.servico,
+          de: { dia: h.dia, hora: h.hora },
+          para: { dia, hora },
+          motivos: s.motivos,
+          mensagem: `Oi, ${h.cliente.nome}! Abriu um horário ${noDia(dia)}, às ${hora}. Quer adiantar o seu de ${diaFalado(h.dia)}, às ${h.hora}? Se quiser, me responda por aqui.`,
+        };
+      }),
+    };
   }
 }

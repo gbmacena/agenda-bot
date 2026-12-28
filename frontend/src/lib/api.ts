@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, AxiosResponse } from "axios";
 import {
+  Adiantamentos,
   ApiResponse,
   RegisterData,
   LoginData,
@@ -102,6 +103,17 @@ class ApiClient {
     aPartirDe: string;
   }) =>
     this.pedir<Sugestoes>("get", `/sugestoes?${new URLSearchParams(dados)}`);
+
+  getAdiantamentos = (dados: {
+    dia: string;
+    de: string;
+    ate: string;
+    menosCliente: string;
+  }) =>
+    this.pedir<Adiantamentos>(
+      "get",
+      `/adiantamentos?${new URLSearchParams(dados)}`,
+    );
 
   getClientes = (arquivados = false) =>
     this.pedir<ClienteDaLista[]>("get", "/clientes", { arquivados });

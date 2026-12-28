@@ -361,6 +361,61 @@
   font-weight: 700;
 }
 
+/* Uma pessoa por linha, com o que dá para fazer por ela */
+.janela-subtitulo {
+  padding: 1.25rem 0 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.janela-texto {
+  padding: 1.25rem 0;
+}
+
+.pessoas > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem 0;
+  border-top: 2px solid var(--linha);
+}
+
+.pessoas strong {
+  font-size: 1.125rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.pessoa-troca {
+  display: block;
+  font-weight: 700;
+}
+
+.pessoa-acoes {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+
+.pessoa-acoes .botao {
+  min-height: 48px;
+  padding: 0 1.25rem;
+}
+
+@media (max-width: 599px) {
+  .pessoas > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pessoa-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+  }
+}
+
 /* Não deu para usar o lugar escolhido */
 .recusado {
   padding: 0.9rem 1.1rem 0.4rem;
@@ -599,4 +654,8 @@
   .formulario-dupla :is(input, select) {
     padding-inline: 0.75rem;
   }
+}
+
+.janela-apoio::first-letter {
+  text-transform: uppercase;
 }

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Historico } from "@/components/painel/Historico";
 import { MudarHorario } from "@/components/painel/MudarHorario";
+import { VagaAberta } from "@/components/painel/VagaAberta";
 import { useEnvio } from "@/components/painel/useEnvio";
 import { Horario } from "@/types";
 import { apiClient } from "@/lib/api";
@@ -41,7 +42,7 @@ export function ScheduleDetails({
   onClose,
   onMudou,
 }: ScheduleDetailsProps) {
-  const [passo, setPasso] = useState<"ver" | "desmarcar" | "mudar">("ver");
+  const [passo, setPasso] = useState<"ver" | "desmarcar" | "mudar" | "vaga">("ver");
   const [historico, setHistorico] = useState(false);
   const { enviando, falha, enviar } = useEnvio();
   if (!s) return null;
@@ -65,6 +66,9 @@ export function ScheduleDetails({
       />
     );
 
+  if (passo === "vaga")
+    return <VagaAberta horario={s} onClose={fechar} onMovido={terminar} />;
+
   const { duracao, fim } = intervalo(s);
   const agora = agoraEmSaoPaulo();
   const comecou =
@@ -72,12 +76,20 @@ export function ScheduleDetails({
   const agendado = s.status === "AGENDADO";
   const mexe = !!onMudou && (s.status === "SUSPENSO" || (agendado && !comecou));
 
-  const fazer = (acao: () => Promise<unknown>, feito: string) =>
+  const fazer = (
+    acao: () => Promise<unknown>,
+    feito: string,
+    depois = terminar,
+  ) =>
     enviar(async () => {
       await acao();
       toast.success(feito);
-      terminar();
+      depois();
     });
+  const vagou = () => {
+    onMudou?.();
+    setPasso("vaga");
+  };
 
   return (
     <Dialog open onOpenChange={(aberto) => !aberto && fechar()}>
@@ -127,7 +139,9 @@ export function ScheduleDetails({
                   onClick={() =>
                     fazer(
                       () => apiClient.desmarcar(s.id, quem),
-                      `${s.cliente.nome} foi desmarcado da agenda.`,
+                      `Horário de ${s.cliente.nome} desmarcado.`,
+                      // Suspenso está em período bloqueado: não abre vaga
+                      agendado ? vagou : terminar,
                     )
                   }
                 >

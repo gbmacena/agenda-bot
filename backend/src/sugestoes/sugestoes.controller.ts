@@ -3,8 +3,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { Recusa, Rota } from '../common/documentacao';
 import { Dono } from '../common/dono.decorator';
-import { SugestoesDto } from './sugestoes.dto';
-import { SugestoesSaida } from './sugestoes.saida';
+import { AdiantamentosDto, SugestoesDto } from './sugestoes.dto';
+import { AdiantamentosSaida, SugestoesSaida } from './sugestoes.saida';
 import { SugestoesService } from './sugestoes.service';
 
 @ApiTags('sugestoes')
@@ -21,5 +21,12 @@ export class SugestoesController {
   @Recusa(404, 'Cliente ou serviço não existe')
   aoMarcar(@Dono() dono: string, @Query() dto: SugestoesDto) {
     return this.sugestoes.aoMarcar(dono, dto);
+  }
+
+  @Get('adiantamentos')
+  @Rota('Quem poderia adiantar para uma vaga que abriu', AdiantamentosSaida)
+  @Recusa(400, 'Dado inválido')
+  aoDesmarcar(@Dono() dono: string, @Query() dto: AdiantamentosDto) {
+    return this.sugestoes.aoDesmarcar(dono, dto);
   }
 }

@@ -145,3 +145,18 @@ export interface Sugestoes {
   /** Até que dia se procurou. */
   ate: string;
 }
+
+export interface Candidato {
+  horarioId: string;
+  cliente: { id: string; nome: string; telefone: string | null };
+  servico: { id: string; nome: string };
+  de: { dia: string; hora: string };
+  para: { dia: string; hora: string };
+  motivos: Motivo[];
+  mensagem: string;
+}
+
+export interface Adiantamentos {
+  vaga: { dia: string; de: string; ate: string } | null;
+  candidatos: Candidato[];
+}
