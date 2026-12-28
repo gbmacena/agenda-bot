@@ -52,7 +52,13 @@ const conta = (mais: Partial<Conta> = {}): Conta => ({
       ateMin: null,
     },
   ],
-  bloqueios: [{ inicio: instante(DIA, 720), fim: instante(DIA, 780) }],
+  bloqueios: [
+    {
+      inicio: instante(DIA, 720),
+      fim: instante(DIA, 780),
+      criadoEm: instante('2027-01-01', 0),
+    },
+  ],
   horarios: [
     h(DIA, '08:00', '09:00'),
     h(DIA, '09:00', '10:30'),
@@ -160,6 +166,29 @@ describe('números do mês', () => {
     expect(ocupacao(c, janeiro)).toMatchObject({
       disponivelMin: 140,
       ocupadoMin: 0,
+    });
+  });
+
+  it('fechar o resto do dia não apaga a manhã já trabalhada', () => {
+    const fechado = (hora: string) =>
+      conta({
+        horarios: [h(DIA, '08:00', '09:00'), h(DIA, '10:00', '11:00')],
+        bloqueios: [
+          {
+            inicio: instante(DIA, 0),
+            fim: instante(DIA, 1440),
+            criadoEm: new Date(+instante(DIA, emMinutos(hora)) + 40_000),
+          },
+        ],
+      });
+    expect(ocupacao(fechado('09:30'), janeiro)).toMatchObject({
+      disponivelMin: 90,
+      ocupadoMin: 60,
+    });
+    // No meio de um atendimento, vale depois dele
+    expect(ocupacao(fechado('10:20'), janeiro)).toMatchObject({
+      disponivelMin: 180,
+      ocupadoMin: 120,
     });
   });
 

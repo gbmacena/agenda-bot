@@ -61,9 +61,15 @@ async function aMao(api: Api, userId: string, mes: string) {
     JOIN "Servico" s ON s.id = h."servicoId"
     WHERE h."userId" = ${userId} ORDER BY h.inicio`;
   const bloqueios = await api.prisma.$queryRaw<{ de: number; ate: number }[]>`
-    SELECT (extract(epoch FROM inicio) / 60)::float8 AS de,
-           (extract(epoch FROM fim) / 60)::float8 AS ate
-    FROM "Bloqueio" WHERE "userId" = ${userId}`;
+    SELECT floor(extract(epoch FROM coalesce(
+             -- Criado no meio de um atendimento, vale depois dele
+             (SELECT h.fim FROM "Schedule" h
+              WHERE h."userId" = b."userId" AND h.status = 'AGENDADO'
+                AND b.inicio < b."criadoEm"
+                AND h.inicio < b."criadoEm" AND h.fim > b."criadoEm"),
+             greatest(b.inicio, b."criadoEm"))) / 60)::float8 AS de,
+           (extract(epoch FROM b.fim) / 60)::float8 AS ate
+    FROM "Bloqueio" b WHERE b."userId" = ${userId}`;
   const expedientes = await api.prisma.$queryRaw<
     { desde: string; dia: number; de: number; ate: number }[]
   >`SELECT "valeDesde"::text AS desde, "diaSemana" AS dia, "deMin" AS de, "ateMin" AS ate
@@ -251,6 +257,8 @@ describe('números do mês', () => {
           userId,
           inicio: em(dia, de),
           fim: em(dia, de + entre(6, 60) * 5),
+          // Uns da véspera, outros com o dia já andando
+          criadoEm: new Date(+em(dia, de + um([-1440, -60, 7, 25])) + 21_300),
         });
       }
       for (let m = entre(80, 120) * 5; m < 1260; ) {

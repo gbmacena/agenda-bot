@@ -35,7 +35,7 @@ export interface Conta {
   inicioDeUso: Dia;
   atendeFeriado: boolean;
   expedientes: LinhaDoExpediente[];
-  bloqueios: { inicio: Date; fim: Date }[];
+  bloqueios: { inicio: Date; fim: Date; criadoEm: Date }[];
   horarios: HorarioLido[];
 }
 
@@ -48,6 +48,20 @@ const faixa = (h: { inicio: Date; fim: Date }): Faixa => ({
 
 const atendido = (h: HorarioLido, agora: Date) =>
   h.status === 'AGENDADO' && h.fim <= agora;
+
+/**
+ * Fechar o dia que já começou vale dali em diante, depois de quem estava sendo
+ * atendido: o que já foi trabalhado continua na conta.
+ */
+function fechado(c: Conta): Faixa[] {
+  return c.bloqueios.map(({ inicio, fim, criadoEm }) => {
+    if (criadoEm <= inicio) return faixa({ inicio, fim });
+    const andamento = c.horarios.find(
+      (h) => h.status === 'AGENDADO' && h.inicio < criadoEm && h.fim > criadoEm,
+    );
+    return faixa({ inicio: andamento?.fim ?? criadoEm, fim });
+  });
+}
 
 /** O expediente de um período, sem bloqueio nem feriado em que não se atende. */
 function disponivel(c: Conta, de: Dia, ate: Dia, limite: Date): Faixa[] {
@@ -62,7 +76,7 @@ function disponivel(c: Conta, de: Dia, ate: Dia, limite: Date): Faixa[] {
       });
     }
   }
-  return menos(dias, c.bloqueios.map(faixa));
+  return menos(dias, fechado(c));
 }
 
 export interface Mes {

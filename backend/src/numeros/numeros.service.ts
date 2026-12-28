@@ -116,7 +116,10 @@ export class NumerosService {
         createdAt: true,
         atendeFeriado: true,
         expedientes: true,
-        bloqueios: { where: passado, select: { inicio: true, fim: true } },
+        bloqueios: {
+          where: passado,
+          select: { inicio: true, fim: true, criadoEm: true },
+        },
         horarios: {
           where: {
             ...passado,
