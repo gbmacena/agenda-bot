@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Cliente, Servico } from '@prisma/client';
+import type { Cliente, Horario, Origem, Serie, Servico } from '@prisma/client';
 import { Conflito } from '../common/conflito';
 import {
   DIA_MIN,
@@ -21,12 +21,24 @@ import { conferirLugar, periodo } from '../horarios/regras';
 import { carregarAgenda } from '../motor/carregar-agenda';
 import { opcoesDoDia } from '../motor/opcoes';
 import { PrismaService } from '../prisma/prisma.service';
-import { datasDaSerie, periodoNoDia, type Regra } from './datas-da-serie';
-import { conferirDatas, gerar, HORIZONTE } from './gerar';
-import type { NovaSerieDto, SimularSerieDto } from './series.dto';
+import {
+  datasDaSerie,
+  periodoNoDia,
+  proximaData,
+  segundaDe,
+  type Regra,
+} from './datas-da-serie';
+import { conferirDatas, gerar, HORIZONTE, lerDia, regraDe } from './gerar';
+import type {
+  EncerrarSerieDto,
+  MudarSerieDto,
+  NovaSerieDto,
+  SimularSerieDto,
+} from './series.dto';
 import {
   comTudo,
   mostrarSerie,
+  type SerieMudadaSaida,
   type SerieSaida,
   type SimulacaoDaSerieSaida,
 } from './series.saida';
@@ -44,7 +56,9 @@ export class SeriesService {
       include: comTudo(agora),
       orderBy: [{ criadaEm: 'asc' }, { id: 'asc' }],
     });
-    return series.map(mostrarSerie);
+    return series
+      .filter((s) => proximaData(regraDe(s), noBrasil(agora).dia, agora))
+      .map(mostrarSerie);
   }
 
   /** Só lê. Quem confere de verdade é a gravação. */
@@ -174,6 +188,105 @@ export class SeriesService {
     });
   }
 
+  /**
+   * "Todas as próximas". A repetição antiga termina na véspera e uma nova
+   * continua dela. O que alguém já mexeu à mão fica, e a semana dele não ganha
+   * outro horário.
+   */
+  mudar(
+    userId: string,
+    id: string,
+    dto: MudarSerieDto,
+  ): Promise<SerieMudadaSaida> {
+    return comAgendaTravada(this.prisma, userId, async (tx, agora) => {
+      const antiga = await achar(tx, userId, id);
+      const { primeira, ficam } = await cortar(
+        tx,
+        antiga,
+        dto.aPartirDe,
+        agora,
+      );
+
+      const servico =
+        dto.servicoId !== undefined && dto.servicoId !== antiga.servicoId
+          ? await tx.servico.findFirst({ where: { id: dto.servicoId, userId } })
+          : undefined;
+      if (servico === null) {
+        throw new NotFoundException('Serviço não encontrado');
+      }
+      const antes = regraDe(antiga);
+      const regra: Regra = {
+        primeiroDia: dto.dia ?? primeira,
+        inicioMin:
+          dto.hora === undefined ? antes.inicioMin : emMinutos(dto.hora),
+        duracaoMin: dto.duracaoMin ?? servico?.duracaoMin ?? antes.duracaoMin,
+        intervaloSemanas: dto.intervaloSemanas ?? antes.intervaloSemanas,
+        ate: antes.ate,
+      };
+      conferirRegra(regra, agora);
+
+      const nova = await tx.serie.create({
+        data: {
+          userId,
+          clienteId: antiga.clienteId,
+          servicoId: servico?.id ?? antiga.servicoId,
+          precoCentavos: servico ? servico.precoCentavos : antiga.precoCentavos,
+          primeiroDia: meiaNoiteUTC(regra.primeiroDia),
+          inicioMin: regra.inicioMin,
+          duracaoMin: regra.duracaoMin,
+          intervaloSemanas: regra.intervaloSemanas,
+          ate: antiga.ate,
+          geradaAte: meiaNoiteUTC(somarDias(noBrasil(agora).dia, HORIZONTE)),
+          origemId: antiga.id,
+        },
+      });
+      const semanas = new Set(ficam.map((h) => segundaDe(lerDia(h.serieDia!))));
+      const dias = diasAte(regra, agora).filter(
+        (dia) => !semanas.has(segundaDe(dia)),
+      );
+      // A primeira é a que a pessoa está vendo: se não couber, nada muda
+      if (dias[0] === regra.primeiroDia) {
+        const cliente = await tx.cliente.findUniqueOrThrow({
+          where: { id: antiga.clienteId },
+        });
+        await conferirLugar(
+          tx,
+          userId,
+          {
+            dia: regra.primeiroDia,
+            min: regra.inicioMin,
+            duracao: regra.duracaoMin,
+          },
+          agora,
+          { mesmoAssim: dto.mesmoAssim, cliente },
+        );
+      }
+      await gerar(tx, nova, dias, agora, 'PROFISSIONAL', regra.primeiroDia);
+      return {
+        ...mostrarSerie(await reler(tx, nova.id, agora)),
+        mantidos: diasMantidos(ficam),
+      };
+    });
+  }
+
+  /** Só a primeira data conta como desmarcada. As outras deixam de existir. */
+  encerrar(
+    userId: string,
+    id: string,
+    { aPartirDe, quem }: EncerrarSerieDto,
+  ): Promise<SerieMudadaSaida> {
+    return comAgendaTravada(this.prisma, userId, async (tx, agora) => {
+      const serie = await achar(tx, userId, id);
+      const { ficam } = await cortar(tx, serie, aPartirDe, agora, {
+        desmarcar: quem,
+      });
+      return {
+        ...mostrarSerie(await reler(tx, id, agora)),
+        mantidos: diasMantidos(ficam),
+      };
+    });
+  }
+
   /** Completa as datas e diz o que ainda pede uma decisão. */
   async completar(userId: string): Promise<SerieSaida[]> {
     // Quem completa é a própria entrada da agenda travada
@@ -196,6 +309,88 @@ export class SeriesService {
     return mostrarSerie(await reler(this.prisma, pulo.serieId, agora));
   }
 }
+
+async function achar(tx: Transacao, userId: string, id: string) {
+  const serie = await tx.serie.findFirst({ where: { id, userId } });
+  if (!serie) throw new NotFoundException('Repetição não encontrada');
+  return serie;
+}
+
+/**
+ * Termina a repetição antes da primeira data pedida. Apaga as datas geradas em
+ * que ninguém tocou e devolve as que ficam: mexidas à mão ou à espera de novo
+ * horário. O passado nunca muda.
+ */
+async function cortar(
+  tx: Transacao,
+  serie: Serie,
+  aPartirDe: Dia,
+  agora: Date,
+  { desmarcar }: { desmarcar?: Origem } = {},
+) {
+  const regra = regraDe(serie);
+  const hoje = noBrasil(agora).dia;
+  const de = aPartirDe > hoje ? aPartirDe : hoje;
+  const primeira = proximaData(regra, de, agora);
+  if (!primeira) {
+    throw new Conflito('ENCERRADA', 'Essa repetição já terminou.');
+  }
+
+  const linhas = await tx.horario.findMany({
+    where: {
+      serieId: serie.id,
+      serieDia: { gte: meiaNoiteUTC(primeira) },
+      status: { in: ['AGENDADO', 'SUSPENSO', 'CANCELADO'] },
+    },
+    orderBy: { inicio: 'asc' },
+  });
+  const ehPrimeira = (h: Horario) => lerDia(h.serieDia!) === primeira;
+  const sai = (h: Horario) =>
+    h.status === 'AGENDADO' &&
+    h.inicio > agora &&
+    // A primeira é a que está sendo mudada, mesmo que já tenha sido mexida
+    (!h.mexido || ehPrimeira(h));
+
+  const saem = linhas.filter(sai);
+  if (desmarcar) {
+    for (const h of saem.filter(ehPrimeira)) {
+      await registrar(tx, h.id, desmarcar, 'CANCELADO', h);
+      await tx.horario.update({
+        where: { id: h.id },
+        data: {
+          status: 'CANCELADO',
+          canceladoEm: agora,
+          canceladoPor: desmarcar,
+          conflitoAntigo: false,
+          mexido: true,
+        },
+      });
+    }
+  }
+  await tx.horario.deleteMany({
+    where: {
+      id: {
+        in: saem.filter((h) => !desmarcar || !ehPrimeira(h)).map((h) => h.id),
+      },
+    },
+  });
+  await tx.seriePulo.deleteMany({
+    where: { serieId: serie.id, dia: { gte: meiaNoiteUTC(primeira) } },
+  });
+  await tx.serie.update({
+    where: { id: serie.id },
+    data: { ate: meiaNoiteUTC(somarDias(primeira, -1)) },
+  });
+  return {
+    primeira,
+    ficam: linhas.filter((h) => !sai(h)),
+  };
+}
+
+const diasMantidos = (ficam: Horario[]) =>
+  ficam
+    .filter((h) => h.status !== 'CANCELADO')
+    .map((h) => noBrasil(h.inicio).dia);
 
 const reler = (tx: Transacao, id: string, agora: Date) =>
   tx.serie.findUniqueOrThrow({ where: { id }, include: comTudo(agora) });

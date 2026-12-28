@@ -13,8 +13,18 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { Recusa, Rota } from '../common/documentacao';
 import { Dono } from '../common/dono.decorator';
-import { ListarSeriesDto, NovaSerieDto, SimularSerieDto } from './series.dto';
-import { SerieSaida, SimulacaoDaSerieSaida } from './series.saida';
+import {
+  EncerrarSerieDto,
+  ListarSeriesDto,
+  MudarSerieDto,
+  NovaSerieDto,
+  SimularSerieDto,
+} from './series.dto';
+import {
+  SerieMudadaSaida,
+  SerieSaida,
+  SimulacaoDaSerieSaida,
+} from './series.saida';
 import { SeriesService } from './series.service';
 
 @ApiTags('series')
@@ -69,6 +79,43 @@ export class SeriesController {
   ])
   completar(@Dono() dono: string) {
     return this.series.completar(dono);
+  }
+
+  @Post(':id/mudanca')
+  @HttpCode(200)
+  @Rota('Muda esta data e todas as próximas', SerieMudadaSaida)
+  @Recusa(400, 'Dado inválido')
+  @Recusa(404, 'Não existe')
+  @Recusa(
+    409,
+    'A primeira data não cabe ali',
+    'ENCERRADA',
+    'OCUPADO',
+    'PASSADO',
+    'FORA_DO_EXPEDIENTE',
+    'BLOQUEADO',
+    'FERIADO',
+    'LUGAR_DE_FIXO',
+  )
+  mudar(
+    @Dono() dono: string,
+    @Param('id') id: string,
+    @Body() dto: MudarSerieDto,
+  ) {
+    return this.series.mudar(dono, id, dto);
+  }
+
+  @Post(':id/encerramento')
+  @HttpCode(200)
+  @Rota('Desmarca esta data e para de repetir', SerieMudadaSaida)
+  @Recusa(404, 'Não existe')
+  @Recusa(409, 'Já terminou', 'ENCERRADA')
+  encerrar(
+    @Dono() dono: string,
+    @Param('id') id: string,
+    @Body() dto: EncerrarSerieDto,
+  ) {
+    return this.series.encerrar(dono, id, dto);
   }
 
   @Put('pulos/:id/resolvido')

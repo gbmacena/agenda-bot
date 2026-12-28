@@ -10,7 +10,7 @@ import { datasDaSerie, periodoNoDia, type Regra } from './datas-da-serie';
 export const HORIZONTE = 90;
 const MINIMO = 60;
 
-const lerDia = (d: Date): Dia => d.toISOString().slice(0, 10);
+export const lerDia = (d: Date): Dia => d.toISOString().slice(0, 10);
 
 export const regraDe = (s: Serie): Regra => ({
   primeiroDia: lerDia(s.primeiroDia),

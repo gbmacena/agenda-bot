@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
-import { diaDaSemana, emHora, noBrasil, type Dia } from '../common/datas';
+import { diaDaSemana, emHora, noBrasil } from '../common/datas';
 import { QuemSaida } from '../horarios/horarios.saida';
+import { lerDia } from './gerar';
 
 export class DataSaida {
   /** @example "2027-01-15" */
@@ -74,8 +75,6 @@ const diaUTC = (agora: Date) => new Date(`${noBrasil(agora).dia}T00:00:00Z`);
 type SerieCompleta = Prisma.SerieGetPayload<{
   include: ReturnType<typeof comTudo>;
 }>;
-
-const lerDia = (d: Date): Dia => d.toISOString().slice(0, 10);
 
 export function mostrarSerie(s: SerieCompleta): SerieSaida {
   const primeiroDia = lerDia(s.primeiroDia);

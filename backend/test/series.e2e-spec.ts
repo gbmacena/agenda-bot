@@ -1,3 +1,4 @@
+import request from 'supertest';
 import {
   agoraNoBrasil,
   instante,
@@ -8,6 +9,7 @@ import { feriado } from '../src/common/feriados';
 import type { SerieSaida } from '../src/series/series.saida';
 import { subirApi, type Api, type Sessao } from './apoio/api';
 import { diaComum, gravarHorario } from './apoio/conta';
+import { fecharDia } from './apoio/plano';
 
 describe('clientes fixos', () => {
   let api: Api;
@@ -268,6 +270,203 @@ describe('clientes fixos', () => {
     });
     const lista = await eu.pedir('get', `/series?clienteId=${outra.id}`);
     expect(lista.dados.map((s: SerieSaida) => s.id)).toEqual([dados.id]);
+  });
+
+  describe('mudar e encerrar', () => {
+    let id: string;
+    /** O dia da semana seguinte, para não cair no mesmo lugar. */
+    const outroDia = (d: string) => somarDias(d, 1);
+    const foto = async (ate: string) =>
+      (await linhas()).filter((h) => h.inicio < instante(ate, 0));
+    const naData = async (d: string) =>
+      (await linhas()).find((h) => +h.serieDia! === +meiaNoiteUTC(d))!;
+    const mudar = (mais: object) =>
+      eu.pedir('post', `/series/${id}/mudanca`, mais);
+
+    beforeEach(async () => {
+      id = (await criar()).dados.id;
+    });
+
+    it('só esta: muda uma, e as outras ficam', async () => {
+      const [, b] = uteis;
+      const h = await naData(b);
+      const r = await eu.pedir('patch', `/horarios/${h.id}`, { hora: '16:00' });
+
+      expect(r.status).toBe(200);
+      expect(await naData(b)).toMatchObject({ id: h.id, mexido: true });
+      expect(await dias()).toEqual(uteis);
+      const horas = (await linhas()).map((l) => +l.inicio % 86_400_000);
+      expect(horas.filter((x) => x === horas[0])).toHaveLength(
+        uteis.length - 1,
+      );
+    });
+
+    it('todas as próximas: novo dia e hora daqui em diante, e o passado igual', async () => {
+      const c = uteis[2];
+      const antes = await foto(c);
+
+      const { status, dados } = await mudar({
+        aPartirDe: c,
+        dia: outroDia(c),
+        hora: '15:30',
+        mesmoAssim: true,
+      });
+
+      expect(status).toBe(200);
+      expect(await foto(c)).toEqual(antes);
+      const depois = (await linhas()).filter((h) => h.serieId === dados.id);
+      const esperadas = semanais
+        .filter((d) => d >= c)
+        .map(outroDia)
+        .filter((d) => d <= somarDias(hoje, 90))
+        .filter((d) => d === outroDia(c) || !feriado(d));
+      expect(depois.map((h) => h.serieDia!.toISOString().slice(0, 10))).toEqual(
+        esperadas,
+      );
+      expect(await linhas()).toHaveLength(antes.length + esperadas.length);
+      expect(dados).toMatchObject({ hora: '15:30', mantidos: [] });
+      const ativas = (await eu.pedir('get', '/series')).dados;
+      expect(ativas.map((s: SerieSaida) => s.id)).toContain(dados.id);
+    });
+
+    it('respeita a data que alguém já mexeu, inclusive a desmarcada', async () => {
+      const [, b, c, d] = uteis;
+      const mexida = await naData(c);
+      await eu.pedir('patch', `/horarios/${mexida.id}`, { hora: '09:00' });
+      const desmarcada = await naData(d);
+      await eu.pedir('post', `/horarios/${desmarcada.id}/cancelamento`, {
+        quem: 'CLIENTE',
+      });
+
+      const { dados } = await mudar({ aPartirDe: b, hora: '16:00' });
+
+      expect(dados.mantidos).toEqual([c]);
+      expect(await naData(c)).toMatchObject({ id: mexida.id, serieId: id });
+      expect(await naData(d)).toMatchObject({ status: 'CANCELADO' });
+      // Uma linha por data: a semana mexida não ganhou outra
+      expect(await dias()).toEqual(uteis);
+    });
+
+    it('troca o serviço e o ritmo, com o preço novo', async () => {
+      const longo = (
+        await eu.pedir('post', '/servicos', {
+          nome: 'Reunião',
+          duracaoMin: 90,
+          precoCentavos: 20000,
+        })
+      ).dados;
+      const { dados } = await mudar({
+        aPartirDe: uteis[0],
+        servicoId: longo.id,
+        intervaloSemanas: 2,
+      });
+      expect(dados).toMatchObject({
+        duracaoMin: 90,
+        intervaloSemanas: 2,
+        servico: { nome: 'Reunião' },
+      });
+      const agora = await linhas();
+      expect(agora.every((h) => h.precoCentavos === 20000)).toBe(true);
+      const de = semanais.indexOf(uteis[0]);
+      expect(await dias()).toEqual(
+        semanais.filter((x, i) => i >= de && (i - de) % 2 === 0 && !feriado(x)),
+      );
+    });
+
+    it('se a primeira não cabe, nada muda', async () => {
+      const b = uteis[1];
+      await gravarHorario(api.prisma, eu.dono.id, b, '16:00');
+      const antes = await linhas();
+
+      const r = await mudar({ aPartirDe: b, hora: '16:15' });
+
+      expect([r.status, r.erro.motivo]).toEqual([409, 'OCUPADO']);
+      expect(await linhas()).toEqual(antes);
+      expect((await mudar({ aPartirDe: b, hora: '19:00' })).erro.motivo).toBe(
+        'FORA_DO_EXPEDIENTE',
+      );
+      expect(await linhas()).toEqual(antes);
+    });
+
+    it('encerrar desmarca uma e apaga as próximas: uma perda, não várias', async () => {
+      const c = uteis[2];
+      const r = await eu.pedir('post', `/series/${id}/encerramento`, {
+        aPartirDe: c,
+        quem: 'CLIENTE',
+      });
+
+      expect(r.status).toBe(200);
+      const todas = await linhas();
+      expect(todas.map((h) => h.status)).toEqual([
+        'AGENDADO',
+        'AGENDADO',
+        'CANCELADO',
+      ]);
+      expect(todas[2]).toMatchObject({ canceladoPor: 'CLIENTE' });
+      await eu.pedir('post', '/series/geracao');
+      expect(await linhas()).toHaveLength(3);
+      const outra = await eu.pedir('post', `/series/${id}/encerramento`, {
+        aPartirDe: c,
+        quem: 'CLIENTE',
+      });
+      expect(outra.erro.motivo).toBe('ENCERRADA');
+    });
+
+    it('encerrada na próxima data some da lista e libera o arquivamento', async () => {
+      await eu.pedir('post', `/series/${id}/encerramento`, {
+        aPartirDe: hoje,
+        quem: 'PROFISSIONAL',
+      });
+      expect((await eu.pedir('get', '/series')).dados).toEqual([]);
+      const r = await eu.pedir('patch', `/clientes/${paula.id}`, {
+        arquivado: true,
+      });
+      expect(r.status).toBe(200);
+    });
+
+    it('o aceite pelo link conta como mexido', async () => {
+      const b = uteis[1];
+      const plano = await fecharDia(eu, b);
+      const { mensagem, para, horarioId } = plano.propostas[0];
+      await request(api.app.getHttpServer())
+        .post(`/convites/${mensagem!.token}/aceite`)
+        .send({ dia: para!.dia, hora: para!.hora })
+        .expect(200);
+
+      const { dados } = await mudar({ aPartirDe: uteis[2], hora: '09:00' });
+      expect(dados.mantidos).toEqual([]);
+      expect(await naData(b)).toMatchObject({ id: horarioId, mexido: true });
+    });
+
+    it('mudar e encerrar ao mesmo tempo: um vence, e nada sobra dobrado', async () => {
+      for (let i = 0; i < 6; i++) {
+        const base = semana(0);
+        const hora = `${String(8 + i).padStart(2, '0')}:00`;
+        const { dados } = await criar({ hora, primeiroDia: base });
+        const [m, e] = await Promise.all([
+          eu.pedir('post', `/series/${dados.id}/mudanca`, {
+            aPartirDe: base,
+            hora: '17:00',
+            mesmoAssim: true,
+          }),
+          eu.pedir('post', `/series/${dados.id}/encerramento`, {
+            aPartirDe: base,
+            quem: 'CLIENTE',
+          }),
+        ]);
+        expect([m.status, e.status].sort()).toEqual([200, 409]);
+        if (m.status === 200) {
+          await eu.pedir('post', `/series/${m.dados.id}/encerramento`, {
+            aPartirDe: base,
+            quem: 'CLIENTE',
+          });
+        }
+        const valendo = (await linhas()).filter(
+          (h) => h.status === 'AGENDADO' && h.serieId !== id,
+        );
+        expect(valendo).toEqual([]);
+      }
+    });
   });
 
   it('outra conta não vê nem mexe', async () => {

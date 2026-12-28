@@ -66,6 +66,7 @@ export class ConvitesService {
           }),
           status: 'AGENDADO',
           conflitoAntigo: false,
+          mexido: antes.serieId !== null,
         },
       });
       await registrar(tx, antes.id, 'CLIENTE', 'MOVIDO', antes, depois);

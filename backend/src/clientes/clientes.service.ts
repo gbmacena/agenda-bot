@@ -5,13 +5,15 @@ import {
 } from '@nestjs/common';
 import { Prisma, type Cliente } from '@prisma/client';
 import { Conflito } from '../common/conflito';
-import { meiaNoiteUTC, noBrasil } from '../common/datas';
+import { noBrasil } from '../common/datas';
 import {
   comAgendaTravada,
   OCUPAM,
   type Transacao,
 } from '../horarios/agenda-travada';
 import { comNomes, mostrarHorario } from '../horarios/horarios.saida';
+import { proximaData } from '../series/datas-da-serie';
+import { regraDe } from '../series/gerar';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   ListarClientesDto,
@@ -104,15 +106,10 @@ export class ClientesService {
             ],
           },
         });
-        const fixo = await tx.serie.count({
-          where: {
-            clienteId: id,
-            OR: [
-              { ate: null },
-              { ate: { gte: meiaNoiteUTC(noBrasil(agora).dia) } },
-            ],
-          },
-        });
+        const series = await tx.serie.findMany({ where: { clienteId: id } });
+        const fixo = series.some((s) =>
+          proximaData(regraDe(s), noBrasil(agora).dia, agora),
+        );
         if (futuros || fixo) {
           throw new Conflito(
             'TEM_HORARIO_FUTURO',

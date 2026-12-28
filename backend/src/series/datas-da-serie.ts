@@ -54,6 +54,15 @@ export function periodoNoDia(
   return { inicio, fim: new Date(inicio.getTime() + duracaoMin * 60_000) };
 }
 
+/** A primeira data da regra a partir do dia pedido que ainda não começou. */
+export function proximaData(regra: Regra, de: Dia, agora: Date) {
+  const base = de > regra.primeiroDia ? de : regra.primeiroDia;
+  // Duas voltas da maior repetição: a primeira pode já ter começado hoje
+  return datasDaSerie(regra, base, somarDias(base, 56)).find(
+    (dia) => periodoNoDia(regra, dia).inicio > agora,
+  );
+}
+
 /** A segunda-feira da semana, para comparar semanas. */
 export const segundaDe = (dia: Dia) =>
   somarDias(dia, -((diaDaSemana(dia) + 6) % 7));

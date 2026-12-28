@@ -166,6 +166,7 @@ export class HorariosService {
           fim,
           status: 'AGENDADO',
           conflitoAntigo: mudouDeLugar ? false : undefined,
+          mexido: antes.serieId !== null,
           ...(troca && {
             servicoId: troca.id,
             precoCentavos: troca.precoCentavos,
@@ -203,6 +204,7 @@ export class HorariosService {
           // Quem estava suspenso só ficou assim porque o profissional bloqueou
           canceladoPor: suspenso ? 'PROFISSIONAL' : quem,
           conflitoAntigo: false,
+          mexido: antes.serieId !== null,
         },
         include: comNomes,
       });
