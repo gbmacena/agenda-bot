@@ -101,6 +101,7 @@ export async function montar(
       dia,
       min,
       duracao,
+      fixo: h.serieId !== null,
       diasOcupados: outros.get(h.clienteId),
     };
   });

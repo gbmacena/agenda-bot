@@ -1,6 +1,7 @@
 import {
   DIA_MIN,
   instante,
+  meiaNoiteUTC,
   noBrasil,
   somarDias,
   type Dia,
@@ -9,6 +10,7 @@ import { feriado } from '../common/feriados';
 import { faixasDoDia, type Faixa } from '../expediente/expediente';
 import { OCUPAM, type Transacao } from '../horarios/agenda-travada';
 import { semVencidas } from '../planos/reservas';
+import { previstos } from '../series/gerar';
 import { livresDoDia, primeiroMinuto } from './livres';
 import type { Agenda, Livre } from './tipos';
 
@@ -48,6 +50,7 @@ export async function carregarAgenda(
         },
         select: { inicio: true, fim: true },
       },
+      series: { where: { geradaAte: { lt: meiaNoiteUTC(ate) } } },
       servicos: {
         where: { arquivadoEm: null },
         select: { duracaoMin: true },
@@ -57,7 +60,10 @@ export async function carregarAgenda(
     },
   });
 
-  const horarios = porDia(conta.horarios);
+  const horarios = porDia([
+    ...conta.horarios,
+    ...previstos(conta.series, de, ate),
+  ]);
   const bloqueios = porDia([...conta.bloqueios, ...bloquear]);
   const hoje = noBrasil(agora);
   const livres = new Map<Dia, Livre[]>();

@@ -91,6 +91,7 @@ export class SugestoesService {
         nome: h.cliente.nome,
         tipo: 'MOVER',
         semTelefone: !h.cliente.telefone,
+        fixo: h.serieId !== null,
         ...lugarDe(h),
         diasOcupados: new Set(
           noMesmoDia.some((o) => o.clienteId === h.clienteId && o.id !== h.id)

@@ -7,6 +7,14 @@ export class QuemSaida {
   nome!: string;
 }
 
+export class RepeticaoSaida {
+  id!: string;
+  /** O dia que a regra previa */
+  dia!: string;
+  /** @example 2 */
+  intervaloSemanas!: number;
+}
+
 export class HorarioSaida {
   id!: string;
   /** @example "2027-01-15" */
@@ -25,6 +33,8 @@ export class HorarioSaida {
   servico!: QuemSaida;
   /** O plano que está cuidando deste horário */
   planoId!: string | null;
+  /** Quando faz parte de um cliente fixo */
+  serie!: RepeticaoSaida | null;
 }
 
 export class RetratoSaida {
@@ -51,6 +61,7 @@ export class HorarioAbertoSaida extends HorarioSaida {
 export const comNomes = {
   cliente: true,
   servico: true,
+  serie: { select: { id: true, intervaloSemanas: true } },
   reservaDe: { select: { planoId: true } },
   propostas: {
     where: { status: { in: [...EM_ABERTO] } },
@@ -79,5 +90,10 @@ export function mostrarHorario(h: HorarioCompleto): HorarioSaida {
     },
     servico: { id: h.servico.id, nome: h.servico.nome },
     planoId: h.reservaDe?.planoId ?? h.propostas[0]?.planoId ?? null,
+    serie: h.serie && {
+      id: h.serie.id,
+      dia: h.serieDia!.toISOString().slice(0, 10),
+      intervaloSemanas: h.serie.intervaloSemanas,
+    },
   };
 }

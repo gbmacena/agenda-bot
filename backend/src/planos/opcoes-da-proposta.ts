@@ -54,6 +54,7 @@ export async function vagasPara(
     clienteId: p.horario.clienteId,
     nome: p.horario.cliente.nome,
     tipo: 'MOVER',
+    fixo: p.horario.serieId !== null,
     diasOcupados: outros.get(p.horario.clienteId),
   };
 

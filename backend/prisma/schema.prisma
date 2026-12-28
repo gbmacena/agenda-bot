@@ -41,6 +41,12 @@ enum Autor {
   SISTEMA
 }
 
+enum MotivoPulo {
+  FERIADO
+  BLOQUEIO
+  CONFLITO
+}
+
 model User {
   id             String       @id @default(cuid())
   name           String
@@ -55,6 +61,7 @@ model User {
   bloqueios      Bloqueio[]
   horarios       Horario[]
   planos         Plano[]
+  series         Serie[]
 }
 
 model Cliente {
@@ -67,6 +74,7 @@ model Cliente {
   criadoEm    DateTime  @default(now()) @db.Timestamptz(3)
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   horarios    Horario[]
+  series      Serie[]
 
   @@index([userId, nome])
 }
@@ -80,6 +88,7 @@ model Servico {
   arquivadoEm   DateTime? @db.Timestamptz(3)
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   horarios      Horario[]
+  series        Serie[]
 
   @@index([userId])
 }
@@ -129,6 +138,11 @@ model Horario {
   canceladoPor   Origem?
   /// Já cruzava com outro quando a restrição foi criada
   conflitoAntigo Boolean       @default(false)
+  serieId        String?
+  /// O dia que a regra previa. Não muda se o horário mudar de dia
+  serieDia       DateTime?     @db.Date
+  /// Alterado à mão: "todas as próximas" não passa por cima
+  mexido         Boolean       @default(false)
 
   // Colunas antigas. Saem junto com o bot
   date       DateTime?
@@ -142,13 +156,61 @@ model Horario {
   // NoAction e não Restrict: apagar a conta apaga os dois na mesma instrução
   cliente   Cliente     @relation(fields: [clienteId], references: [id], onDelete: NoAction)
   servico   Servico     @relation(fields: [servicoId], references: [id], onDelete: NoAction)
+  serie     Serie?      @relation(fields: [serieId], references: [id], onDelete: SetNull)
   historico Historico[]
   propostas Proposta[]  @relation("original")
   reservaDe Proposta?   @relation("reserva")
 
+  // Uma data da regra vira no máximo um horário, mesmo gerando duas vezes
+  @@unique([serieId, serieDia])
   @@index([userId, inicio])
   @@index([clienteId, inicio])
   @@map("Schedule")
+}
+
+/// Cliente fixo. É só a regra: cada data vira uma linha comum em Horario, e
+/// assim a restrição do banco e o motor tratam fixo e avulso do mesmo jeito.
+model Serie {
+  id               String      @id @default(cuid())
+  userId           String
+  clienteId        String
+  servicoId        String
+  /// Define também o dia da semana
+  primeiroDia      DateTime    @db.Date
+  inicioMin        Int
+  duracaoMin       Int
+  precoCentavos    Int?
+  /// 1 a 4
+  intervaloSemanas Int
+  /// O último dia possível. Nulo é sem fim
+  ate              DateTime?   @db.Date
+  /// Até onde as datas já viraram horário ou pulo
+  geradaAte        DateTime    @db.Date
+  /// A série que esta continua, depois de "todas as próximas"
+  origemId         String?
+  criadaEm         DateTime    @default(now()) @db.Timestamptz(3)
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cliente          Cliente     @relation(fields: [clienteId], references: [id], onDelete: NoAction)
+  servico          Servico     @relation(fields: [servicoId], references: [id], onDelete: NoAction)
+  origem           Serie?      @relation("continua", fields: [origemId], references: [id], onDelete: SetNull)
+  continuacoes     Serie[]     @relation("continua")
+  horarios         Horario[]
+  pulos            SeriePulo[]
+
+  @@index([userId, geradaAte])
+  @@index([clienteId])
+}
+
+/// Data que a regra previa e que não virou horário.
+model SeriePulo {
+  id          String     @id @default(cuid())
+  serieId     String
+  dia         DateTime   @db.Date
+  motivo      MotivoPulo
+  resolvidoEm DateTime?  @db.Timestamptz(3)
+  serie       Serie      @relation(fields: [serieId], references: [id], onDelete: Cascade)
+
+  @@unique([serieId, dia])
 }
 
 /// Um "não vou atender". Não guarda estado: está aberto enquanto houver

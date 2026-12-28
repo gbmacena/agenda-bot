@@ -17,7 +17,7 @@ export class PeriodoDto {
 }
 
 class OndeDto {
-  /** Marca fora do expediente, em bloqueio ou em feriado. Nunca em cima de outro */
+  /** Marca fora do expediente, em bloqueio, em feriado ou no lugar de um fixo. Nunca em cima de outro */
   @PodeFaltar()
   @IsBoolean({ message: 'Mesmo assim: use true ou false.' })
   mesmoAssim?: boolean;

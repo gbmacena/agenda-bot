@@ -30,6 +30,7 @@ const LUGAR = [
   'FORA_DO_EXPEDIENTE',
   'BLOQUEADO',
   'FERIADO',
+  'LUGAR_DE_FIXO',
 ];
 
 @ApiTags('horarios')

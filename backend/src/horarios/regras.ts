@@ -1,7 +1,8 @@
 import { Conflito, ocupado } from '../common/conflito';
-import { instante, noBrasil, type Dia } from '../common/datas';
+import { instante, meiaNoiteUTC, noBrasil, type Dia } from '../common/datas';
 import { feriado } from '../common/feriados';
 import { dentroDoExpediente, faixasDoDia } from '../expediente/expediente';
+import { previstos } from '../series/gerar';
 import { sugerir } from '../sugestoes/sugerir';
 import { OCUPAM, type Transacao } from './agenda-travada';
 import { comNomes, mostrarHorario } from './horarios.saida';
@@ -20,7 +21,7 @@ export const periodo = ({ dia, min, duracao }: Lugar) => {
 
 /**
  * Confere se dá para ocupar o lugar. Passado e lugar ocupado nunca passam.
- * Bloqueio, feriado e fora do expediente passam com "mesmo assim". O que não
+ * Bloqueio, feriado, fora do expediente e lugar de fixo passam com "mesmo assim". O que não
  * tem jeito vem antes, para ninguém insistir e receber outra recusa.
  */
 export async function conferirLugar(
@@ -79,6 +80,7 @@ async function conferirAtendimento(
     select: {
       atendeFeriado: true,
       expedientes: true,
+      series: { where: { geradaAte: { lt: meiaNoiteUTC(lugar.dia) } } },
       bloqueios: { where: { inicio: { lt: fim }, fim: { gt: inicio } } },
     },
   });
@@ -96,6 +98,17 @@ async function conferirAtendimento(
       faixas.length
         ? 'Esse horário fica fora do seu expediente.'
         : 'Você não atende nesse dia da semana.',
+    );
+  }
+  // Longe demais para a repetição já ter virado horário: quem diz é a regra
+  if (
+    previstos(conta.series, lugar.dia, lugar.dia).some(
+      (p) => p.inicio < fim && p.fim > inicio,
+    )
+  ) {
+    throw new Conflito(
+      'LUGAR_DE_FIXO',
+      'Esse lugar é de um cliente fixo nessa data.',
     );
   }
 }

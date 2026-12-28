@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, type Cliente } from '@prisma/client';
 import { Conflito } from '../common/conflito';
-import { noBrasil } from '../common/datas';
+import { meiaNoiteUTC, noBrasil } from '../common/datas';
 import {
   comAgendaTravada,
   OCUPAM,
@@ -104,7 +104,16 @@ export class ClientesService {
             ],
           },
         });
-        if (futuros) {
+        const fixo = await tx.serie.count({
+          where: {
+            clienteId: id,
+            OR: [
+              { ate: null },
+              { ate: { gte: meiaNoiteUTC(noBrasil(agora).dia) } },
+            ],
+          },
+        });
+        if (futuros || fixo) {
           throw new Conflito(
             'TEM_HORARIO_FUTURO',
             'Este cliente ainda tem horário marcado. Desmarque antes de arquivar.',
@@ -138,6 +147,10 @@ export class ClientesService {
       const fica = await achar(tx, userId, id);
       const sai = await achar(tx, userId, outroId);
       const { count } = await tx.horario.updateMany({
+        where: { clienteId: outroId },
+        data: { clienteId: id },
+      });
+      await tx.serie.updateMany({
         where: { clienteId: outroId },
         data: { clienteId: id },
       });

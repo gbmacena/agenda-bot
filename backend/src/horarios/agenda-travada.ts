@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { ocupado } from '../common/conflito';
 import { vencerReservas } from '../planos/reservas';
+import { completarSeries } from '../series/gerar';
 import type { PrismaService } from '../prisma/prisma.service';
 
 export type Transacao = Prisma.TransactionClient;
@@ -28,6 +29,7 @@ export async function comAgendaTravada<T>(
         // Depois da espera pela trava, para o "agora" não estar velho
         const agora = new Date();
         await vencerReservas(tx, userId, agora);
+        await completarSeries(tx, userId, agora);
         return acao(tx, agora);
       },
       // Quem está na fila espera a vez, em vez de receber um erro

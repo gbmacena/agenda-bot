@@ -8,6 +8,7 @@ import { ClientesModule } from './clientes/clientes.module';
 import { ServicosModule } from './servicos/servicos.module';
 import { ExpedienteModule } from './expediente/expediente.module';
 import { HorariosModule } from './horarios/horarios.module';
+import { SeriesModule } from './series/series.module';
 import { SaudeController } from './saude/saude.controller';
 import { SugestoesModule } from './sugestoes/sugestoes.module';
 import { UserModule } from './user/user.module';
@@ -30,6 +31,7 @@ import { BotModule } from './bot/bot.module';
     ServicosModule,
     ExpedienteModule,
     HorariosModule,
+    SeriesModule,
     BotModule,
   ],
   controllers: [SaudeController],
