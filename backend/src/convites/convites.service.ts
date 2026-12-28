@@ -4,6 +4,7 @@ import { emHora, emMinutos, instante, noBrasil } from '../common/datas';
 import { comAgendaTravada, type Transacao } from '../horarios/agenda-travada';
 import { registrar } from '../horarios/historico';
 import { periodo } from '../horarios/regras';
+import { MINUTOS_PARA_O_CLIENTE } from '../motor/livres';
 import {
   comHorario,
   vagasPara,
@@ -37,7 +38,7 @@ export class ConvitesService {
       if (p.status === 'ACEITA' && +novo === +p.escolhidoInicio!) return;
       exigirEspera(p);
 
-      const vagas = await vagasPara(tx, p, agora);
+      const vagas = await vagasPara(tx, p, agora, MINUTOS_PARA_O_CLIENTE);
       const min = emMinutos(escolha.hora);
       const reservado = +novo === +p.sugeridoInicio!;
       if (!reservado && !(await vagas.cabe({ dia: escolha.dia, min }))) {
@@ -179,7 +180,11 @@ async function mostrar(
         : null,
     venceEm: esperando ? p.venceEm : null,
     opcoes: esperando
-      ? (await (await vagasPara(tx, p, agora)).melhores()).map(semMotivo)
+      ? (
+          await (
+            await vagasPara(tx, p, agora, MINUTOS_PARA_O_CLIENTE)
+          ).melhores()
+        ).map(semMotivo)
       : [],
   };
 }

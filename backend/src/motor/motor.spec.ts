@@ -7,7 +7,7 @@ import {
   sortearPedido,
 } from '../../test/apoio/sorteio';
 import { habito } from './habito';
-import { livresDoDia, primeiroMinuto } from './livres';
+import { livresDoDia, primeiroLugar } from './livres';
 import { melhoresHorarios } from './melhores-horarios';
 import { quemAdianta } from './quem-adianta';
 import { verdade } from '../../test/apoio/verdade';
@@ -76,11 +76,15 @@ describe('livres do dia', () => {
   });
 
   it.each([
-    ['14:29', '14:30'],
-    ['14:30', '14:45'],
-    ['14:31', '14:45'],
-  ])('às %s, o primeiro começo possível é %s', (agora, primeiro) => {
-    expect(emHora(primeiroMinuto(emMinutos(agora)))).toBe(primeiro);
+    ['14:00:00', 30, `${QUA} 14:30`],
+    ['14:00:01', 30, `${QUA} 14:45`],
+    ['14:29:00', 120, `${QUA} 16:30`],
+    ['23:40:00', 30, `${QUI} 00:15`],
+    ['22:00:00', 120, `${QUI} 00:00`],
+  ])('às %s, com %i minutos à frente, começa em %s', (hora, min, esperado) => {
+    const agora = new Date(`${QUA}T${hora}-03:00`);
+    const visto = primeiroLugar(agora, min);
+    expect(`${visto.dia} ${visto.hora}`).toBe(esperado);
   });
 });
 

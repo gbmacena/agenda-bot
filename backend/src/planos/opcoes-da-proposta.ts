@@ -26,6 +26,7 @@ export async function vagasPara(
   tx: Transacao,
   p: PropostaCompleta,
   agora: Date,
+  antecedencia?: number,
 ) {
   const { userId } = p.plano;
   const busca = limitesDaBusca(noBrasil(p.plano.inicio).dia);
@@ -34,6 +35,7 @@ export async function vagasPara(
       de: noBrasil(agora).dia,
       ate,
       agora,
+      antecedencia,
       menos: p.reservaId ? [p.reservaId] : [],
     });
   const outros = await diasDosOutros(

@@ -1,6 +1,6 @@
 import { somarDias } from '../../src/common/datas';
 import type { Faixa } from '../../src/expediente/expediente';
-import { livresDoDia, primeiroMinuto } from '../../src/motor/livres';
+import { livresDoDia } from '../../src/motor/livres';
 import type { Agenda, Livre, Pedido } from '../../src/motor/tipos';
 
 /** Sorteio com semente (mulberry32): a mesma semente dá sempre a mesma agenda. */
@@ -79,7 +79,7 @@ export function sortearAgenda(s: Sorteio, dias = 9) {
       horarios: expediente.length ? encher(s, expediente, parte) : [],
       bloqueios: s.real() < 0.2 ? [{ de, ate: de + 90 }] : [],
       fechado: s.real() < 0.1,
-      desde: i === 0 ? primeiroMinuto(s.inteiro(400, 1100)) : 0,
+      desde: i === 0 ? 15 * s.inteiro(27, 74) : 0,
     });
   }
   const livres = new Map<string, Livre[]>(

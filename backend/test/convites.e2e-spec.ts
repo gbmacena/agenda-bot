@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import request from 'supertest';
-import { somarDias } from '../src/common/datas';
+import { emMinutos, instante, noBrasil, somarDias } from '../src/common/datas';
 import type { PropostaSaida } from '../src/planos/planos.saida';
 import { subirApi, type Api, type Sessao } from './apoio/api';
 import { diaComum, gravarHorario } from './apoio/conta';
@@ -43,6 +43,8 @@ describe('link do cliente', () => {
   };
   const token = () => p.mensagem!.token;
   const aceitar = (lugar: object) => pedir('post', `${token()}/aceite`, lugar);
+  const em = (l: { dia: string; hora: string }) =>
+    instante(l.dia, emMinutos(l.hora));
   const noBanco = () =>
     api.prisma.proposta.findUniqueOrThrow({
       where: { id: p.id },
@@ -158,6 +160,55 @@ describe('link do cliente', () => {
       status: 'AGUARDANDO',
       reserva: { status: 'RESERVADO' },
     });
+  });
+
+  it('o cliente escolhe a partir de 2 horas; o reservado vale até a hora', async () => {
+    // Atende a qualquer hora, para o teste não depender do relógio
+    await api.prisma.expediente.updateMany({
+      where: { userId: eu.dono.id },
+      data: { deMin: 0, ateMin: 1440 },
+    });
+    await api.prisma.user.update({
+      where: { id: eu.dono.id },
+      data: { atendeFeriado: true },
+    });
+    await api.prisma.servico.updateMany({
+      where: { userId: eu.dono.id },
+      data: { duracaoMin: 15 },
+    });
+    await api.prisma.horario.updateMany({
+      where: { userId: eu.dono.id, status: 'SUSPENSO' },
+      data: { fim: new Date(+instante(dia, 840) + 15 * 60_000) },
+    });
+    const lugar = (min: number) => {
+      const quarto = Math.ceil((Date.now() + min * 60_000) / 900_000) * 900_000;
+      const { dia, hora } = noBrasil(new Date(quarto));
+      return { dia, hora };
+    };
+    // Livre de agora até logo depois das 2 horas, e mais nada
+    const livre = lugar(135);
+    await api.prisma.bloqueio.create({
+      data: {
+        userId: eu.dono.id,
+        inicio: new Date(+em(livre) + 15 * 60_000),
+        fim: instante(somarDias(dia, 40), 0),
+      },
+    });
+
+    const { dados } = await pedir('get', token());
+    expect(dados.opcoes.length).toBeGreaterThan(0);
+    for (const o of dados.opcoes) {
+      expect(+em(o)).toBeGreaterThanOrEqual(Date.now() + 119 * 60_000);
+    }
+    const cedo = await aceitar(lugar(80));
+    expect([cedo.status, cedo.erro.motivo]).toEqual([409, 'VAGA_OCUPADA']);
+
+    // A vaga separada para a pessoa fica em cima da hora, e ainda vale
+    const reservada = lugar(40);
+    const r = await eu.pedir('post', `/propostas/${p.id}/reserva`, reservada);
+    expect(r.status).toBe(200);
+    p = r.dados.propostas[0];
+    expect((await aceitar(reservada)).status).toBe(200);
   });
 
   it('nenhum serve: a vaga volta, e repetir não é erro', async () => {

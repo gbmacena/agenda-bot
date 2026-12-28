@@ -1,3 +1,4 @@
+import { noBrasil } from '../common/datas';
 import type { Faixa } from '../expediente/expediente';
 import type { Beirada, Livre } from './tipos';
 
@@ -50,6 +51,17 @@ export function livresDoDia(dia: DiaDeAgenda): Livre[] {
   return tirar(livres, { de: 0, ate: dia.desde }, false);
 }
 
-/** Depois de agora, arredondado para cima até o próximo múltiplo de 15. */
-export const primeiroMinuto = (agora: number) =>
-  Math.ceil((agora + 1) / 15) * 15;
+/** Ninguém consegue se organizar para um horário que começa em um minuto. */
+export const MINUTOS_PARA_O_PROFISSIONAL = 30;
+export const MINUTOS_PARA_O_CLIENTE = 120;
+
+const QUARTO_DE_HORA = 15 * 60_000;
+
+/** O primeiro quarto de hora com essa antecedência. Pode cair no dia seguinte. */
+export const primeiroLugar = (agora: Date, antecedencia: number) =>
+  noBrasil(
+    new Date(
+      Math.ceil((+agora + antecedencia * 60_000) / QUARTO_DE_HORA) *
+        QUARTO_DE_HORA,
+    ),
+  );

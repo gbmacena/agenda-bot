@@ -11,7 +11,11 @@ import { faixasDoDia, type Faixa } from '../expediente/expediente';
 import { OCUPAM, type Transacao } from '../horarios/agenda-travada';
 import { semVencidas } from '../planos/reservas';
 import { previstos } from '../series/gerar';
-import { livresDoDia, primeiroMinuto } from './livres';
+import {
+  livresDoDia,
+  MINUTOS_PARA_O_PROFISSIONAL,
+  primeiroLugar,
+} from './livres';
 import type { Agenda, Livre } from './tipos';
 
 interface Janela {
@@ -23,13 +27,22 @@ interface Janela {
   menos?: string[];
   /** Bloqueios que ainda não foram gravados */
   bloquear?: { inicio: Date; fim: Date }[];
+  /** Quantos minutos à frente está o primeiro lugar a oferecer */
+  antecedencia?: number;
 }
 
 /** Lê do banco só a janela pedida e entrega ao motor em dias e minutos. */
 export async function carregarAgenda(
   tx: Transacao,
   userId: string,
-  { de, ate, agora, menos = [], bloquear = [] }: Janela,
+  {
+    de,
+    ate,
+    agora,
+    menos = [],
+    bloquear = [],
+    antecedencia = MINUTOS_PARA_O_PROFISSIONAL,
+  }: Janela,
 ): Promise<Agenda> {
   const periodo = {
     inicio: { lt: instante(somarDias(ate, 1), 0) },
@@ -65,10 +78,10 @@ export async function carregarAgenda(
     ...previstos(conta.series, de, ate),
   ]);
   const bloqueios = porDia([...conta.bloqueios, ...bloquear]);
-  const hoje = noBrasil(agora);
+  const primeiro = primeiroLugar(agora, antecedencia);
   const livres = new Map<Dia, Livre[]>();
   for (let dia = de; dia <= ate; dia = somarDias(dia, 1)) {
-    if (dia < hoje.dia) continue;
+    if (dia < primeiro.dia) continue;
     livres.set(
       dia,
       livresDoDia({
@@ -76,7 +89,7 @@ export async function carregarAgenda(
         horarios: horarios.get(dia) ?? [],
         bloqueios: bloqueios.get(dia) ?? [],
         fechado: !conta.atendeFeriado && feriado(dia) !== null,
-        desde: dia === hoje.dia ? primeiroMinuto(hoje.min) : 0,
+        desde: dia === primeiro.dia ? primeiro.min : 0,
       }),
     );
   }
