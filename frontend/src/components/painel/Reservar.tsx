@@ -81,7 +81,14 @@ export function Reservar({ proposta: p, onClose, onReservado }: ReservarProps) {
           }
         />
         {!escolhida && (
-          <Quando valor={digitado} erros={campos} onChange={setDigitado} />
+          <Quando
+            valor={digitado}
+            erros={campos}
+            onChange={(valor) => {
+              setAMao(true);
+              setDigitado(valor);
+            }}
+          />
         )}
         {recusa ? (
           <Recusado erro={recusa} acao="Reservar" />

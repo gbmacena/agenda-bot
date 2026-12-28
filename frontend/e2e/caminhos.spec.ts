@@ -124,10 +124,21 @@ test("cliente fixo: repetir, mudar todas as próximas e parar", async ({
   };
 
   await conta.entrar(page);
+  // As sugestões só chegam depois do clique, e não podem desfazer a escolha
+  let soltar = () => {};
+  const presas = new Promise<void>((r) => (soltar = r));
+  await page.route(/\/sugestoes\?/, async (rota) => {
+    await presas;
+    await rota.continue();
+  });
   await page.goto(`/dashboard/clientes/${paula.id}`);
   await page.getByRole("button", { name: "Marcar horário" }).click();
   const janela = page.getByRole("dialog");
+  await expect(janela.getByText("Buscando os melhores")).toBeVisible();
   await janela.getByText("Outro dia e hora").click();
+  soltar();
+  await expect(janela.getByRole("radio")).not.toHaveCount(1);
+  await expect(janela.getByLabel("Outro dia e hora")).toBeChecked();
   await janela.getByLabel("Dia", { exact: true }).fill(primeiro);
   await janela.getByLabel("Hora", { exact: true }).fill("10:00");
   await janela.getByLabel("Repetir").selectOption("Toda semana");

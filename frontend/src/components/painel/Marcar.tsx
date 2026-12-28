@@ -259,7 +259,14 @@ export function Marcar({
           }
         />
         {!escolhida && (
-          <Quando valor={digitado} erros={campos} onChange={setDigitado} />
+          <Quando
+            valor={digitado}
+            erros={campos}
+            onChange={(valor) => {
+              setAMao(true);
+              setDigitado(valor);
+            }}
+          />
         )}
         <Campo rotulo="Repetir">
           {(l) => (

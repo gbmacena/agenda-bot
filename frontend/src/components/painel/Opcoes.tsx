@@ -57,6 +57,8 @@ export function Opcoes({
           name={grupo}
           checked={!escolhida}
           onChange={() => onEscolher(null)}
+          // Já vem marcado enquanto as opções não chegam, e aí o clique não dispara onChange
+          onClick={() => onEscolher(null)}
         />
         <span>
           <strong>{aMao}</strong>
