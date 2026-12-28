@@ -7,6 +7,7 @@ import {
   somarDias,
 } from '../src/common/datas';
 import { feriado } from '../src/common/feriados';
+import { gerar } from '../src/series/gerar';
 import type { SerieSaida } from '../src/series/series.saida';
 import { subirApi, type Api, type Sessao } from './apoio/api';
 import { diaComum, gravarHorario } from './apoio/conta';
@@ -193,6 +194,49 @@ describe('clientes fixos', () => {
     await eu.pedir('post', '/series/geracao');
     const quinzenais = semanais.filter((_, i) => i % 2 === 0);
     expect(await dias()).toEqual(quinzenais.filter((d) => !feriado(d)));
+  });
+
+  it('feriado não vira horário, a menos que a conta atenda', async () => {
+    // Quartas de abril de 2027, com Tiradentes no meio
+    const quartas = ['2027-04-07', '2027-04-14', '2027-04-21', '2027-04-28'];
+    const agora = instante('2027-04-01', 600);
+    const nova = async () => {
+      const serie = await api.prisma.serie.create({
+        data: {
+          userId: eu.dono.id,
+          clienteId: paula.id,
+          servicoId: retorno.id,
+          primeiroDia: meiaNoiteUTC(quartas[0]),
+          inicioMin: 840,
+          duracaoMin: 45,
+          intervaloSemanas: 1,
+          geradaAte: meiaNoiteUTC('2027-06-30'),
+        },
+      });
+      await gerar(api.prisma, serie, quartas, agora, 'PROFISSIONAL');
+      return api.prisma.serie.findUniqueOrThrow({
+        where: { id: serie.id },
+        include: { pulos: true, horarios: { orderBy: { inicio: 'asc' } } },
+      });
+    };
+
+    const fechada = await nova();
+    expect(fechada.horarios.map((h) => noBrasil(h.inicio).dia)).toEqual(
+      quartas.filter((d) => d !== '2027-04-21'),
+    );
+    expect(fechada.pulos).toMatchObject([
+      { dia: meiaNoiteUTC('2027-04-21'), motivo: 'FERIADO' },
+    ]);
+
+    await api.prisma.serie.delete({ where: { id: fechada.id } });
+    await api.prisma.horario.deleteMany({ where: { userId: eu.dono.id } });
+    await api.prisma.user.update({
+      where: { id: eu.dono.id },
+      data: { atendeFeriado: true },
+    });
+    const aberta = await nova();
+    expect(aberta.horarios).toHaveLength(4);
+    expect(aberta.pulos).toEqual([]);
   });
 
   it('além do que já virou linha, a regra guarda o lugar', async () => {

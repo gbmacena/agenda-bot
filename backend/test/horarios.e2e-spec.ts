@@ -286,4 +286,32 @@ describe('horários', () => {
     expect((await eu.pedir('get', rota)).dados).toMatchObject(horario);
     await request(api.app.getHttpServer()).get('/horarios').expect(401);
   });
+
+  it('não marca misturando cadastros de contas diferentes', async () => {
+    const outra = await api.entrar('Outra');
+    const deFora = {
+      cliente: (await outra.pedir('post', '/clientes', { nome: 'Igor' })).dados,
+      servico: (
+        await outra.pedir('post', '/servicos', { nome: 'Aula', duracaoMin: 45 })
+      ).dados,
+    };
+    for (const [clienteId, servicoId] of [
+      [deFora.cliente.id, retorno.id],
+      [paula.id, deFora.servico.id],
+    ]) {
+      const pedido = { clienteId, servicoId, dia, hora: '09:00' };
+      expect((await eu.pedir('post', '/horarios', pedido)).status).toBe(404);
+      const serie = await eu.pedir('post', '/series', {
+        clienteId,
+        servicoId,
+        primeiroDia: dia,
+        hora: '09:00',
+        intervaloSemanas: 1,
+      });
+      expect(serie.status).toBe(404);
+    }
+    expect(
+      await api.prisma.horario.count({ where: { userId: eu.dono.id } }),
+    ).toBe(0);
+  });
 });
