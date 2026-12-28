@@ -33,8 +33,6 @@ O projeto ainda não está publicado. Para testar, siga [Como rodar](#como-rodar
 4. O site abre o WhatsApp do profissional com a mensagem e o link prontos. Quem envia é ele.
 5. O cliente confirma ou escolhe outro horário, e o painel mostra a resposta.
 
-[Desenho da arquitetura](./docs/arquitetura.svg)
-
 ## Decisões técnicas
 
 - **Dois pedidos não ocupam o mesmo horário.** Conferir e gravar acontecem com a agenda da conta travada, e uma restrição no PostgreSQL recusa horários que se cruzam.
