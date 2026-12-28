@@ -39,8 +39,8 @@ export interface Conta {
   horarios: HorarioLido[];
 }
 
-/** Os instantes viram minutos corridos, para somar dias sem caso especial. */
-const minuto = (d: Date) => d.getTime() / 60_000;
+/** Os instantes viram minutos corridos e inteiros, para somar dias sem caso especial. */
+const minuto = (d: Date) => Math.floor(d.getTime() / 60_000);
 const faixa = (h: { inicio: Date; fim: Date }): Faixa => ({
   de: minuto(h.inicio),
   ate: minuto(h.fim),

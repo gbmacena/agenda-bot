@@ -152,6 +152,17 @@ describe('números do mês', () => {
     );
   });
 
+  it('com o relógio no meio do minuto, a conta continua em minutos inteiros', () => {
+    const c = conta({
+      agora: new Date(+instante(DIA, emMinutos('10:20')) + 11_057),
+      horarios: [desmarcado(DIA, '10:00', '11:00')],
+    });
+    expect(ocupacao(c, janeiro)).toMatchObject({
+      disponivelMin: 140,
+      ocupadoMin: 0,
+    });
+  });
+
   it('dia 31 compara com o mês mais curto inteiro', () => {
     const c = conta({
       agora: instante('2027-03-31', 600),
