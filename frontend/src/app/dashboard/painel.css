@@ -673,12 +673,22 @@
   line-height: 1.2;
   text-align: left;
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
 }
 
-.fechado:hover {
+.fechado span {
+  margin-top: calc(var(--texto) * var(--alto));
+  padding: 0.1rem 0.4rem;
+  border-radius: 8px;
+  background: var(--papel);
   color: var(--tinta);
+  font-size: 1rem;
   text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.fechado:hover span {
+  text-decoration-thickness: 2px;
 }
 
 .pendentes {
@@ -777,6 +787,22 @@
 
 .mes-conta {
   display: none;
+}
+
+.mes-fechado {
+  border-radius: 8px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--recebido-claro) 0 6px,
+    var(--papel) 6px 14px
+  );
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.mes-fechado span {
+  display: inline-block;
+  padding: 0 0.4rem;
 }
 
 @media (max-width: 1100px) {
@@ -1004,6 +1030,17 @@
   }
 
   .mes-dia ul {
+    display: none;
+  }
+
+  /* Sem espaço para o texto: a mesma listra da semana */
+  .mes-fechado {
+    width: calc(100% - 6px);
+    height: 12px;
+    margin-bottom: 4px;
+  }
+
+  .mes-fechado span {
     display: none;
   }
 

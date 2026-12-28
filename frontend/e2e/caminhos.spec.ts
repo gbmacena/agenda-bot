@@ -172,3 +172,34 @@ test("números: conta nova diz o que falta em vez de mostrar zeros", async ({
   for (const nome of ["Mês anterior", "Próximo mês"])
     await expect(page.getByLabel(nome, { exact: true })).toBeHidden();
 });
+
+test("dia fechado: a agenda leva a ele, e o aviso não cobre o menu do celular", async ({
+  page,
+  request,
+}) => {
+  const conta = await criarConta(request);
+  const quinta = proximo(4, 7);
+  await conta.pedir("post", "/bloqueios", { dia: quinta });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await conta.entrar(page);
+  const fechado = page.getByRole("button", { name: "Não atende" });
+  const dia = Number(quinta.slice(8));
+  await irAteVer(page, page.locator(".dias button", { hasText: `qui${dia}` }));
+  await page.locator(".dias button", { hasText: `qui${dia}` }).click();
+  // O texto aparece sem rolar até o fim do dia
+  await expect(fechado.locator("span")).toBeInViewport();
+  await fechado.click();
+  await page.getByRole("button", { name: "Voltar a atender" }).click();
+
+  const aviso = page.locator("[data-sonner-toast]");
+  await expect(aviso).toContainText("Período liberado.");
+  const menu = page.getByRole("navigation", { name: "Telas" });
+  await expect
+    .poll(async () => {
+      const [a, m] = [await aviso.boundingBox(), await menu.boundingBox()];
+      return !!a && !!m && a.y >= 0 && a.y + a.height <= m.y;
+    })
+    .toBe(true);
+  await expect(fechado).toBeHidden();
+});

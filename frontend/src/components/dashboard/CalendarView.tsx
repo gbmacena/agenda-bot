@@ -17,6 +17,7 @@ import {
   marcado,
   minutos,
   porHora,
+  primeiroEspaco,
   semCanceladoCoberto,
   SITUACAO,
 } from "@/lib/agenda";
@@ -44,6 +45,9 @@ interface CalendarViewProps {
   /** O período mudou e os horários dele ainda não chegaram. */
   esperando?: boolean;
 }
+
+const naoAtende = ({ de, ate }: Bloqueio) =>
+  de === "00:00" && ate === "24:00" ? "Não atende" : `Não atende ${de} às ${ate}`;
 
 const contarMarcados = (lista: Horario[]) =>
   contar(lista.filter(marcado).length);
@@ -169,26 +173,34 @@ function Juntos({ lista, primeira, dia, onOpen }: JuntosProps) {
 function Fechado({
   b,
   horas,
+  lista,
   onOpen,
 }: {
   b: Bloqueio;
   horas: number[];
+  /** Os balões do dia, em ordem: o texto não fica embaixo deles. */
+  lista: Horario[];
   onOpen: () => void;
 }) {
   const [abre, fecha] = [horas[0], horas[0] + horas.length];
   const de = Math.max(minutos(b.de) / 60, abre);
   const ate = Math.min(minutos(b.ate) / 60, fecha);
   if (ate <= de) return null;
+  const texto = primeiroEspaco(lista, de * 60, ate * 60) / 60 - de;
   return (
     <button
       type="button"
       className="fechado"
       style={
-        { "--de": de - abre, "--dura": ate - de } as React.CSSProperties
+        {
+          "--de": de - abre,
+          "--dura": ate - de,
+          "--texto": texto,
+        } as React.CSSProperties
       }
       onClick={onOpen}
     >
-      Não atende
+      <span>Não atende</span>
     </button>
   );
 }
@@ -253,6 +265,9 @@ export function CalendarView({
           const lista = getSchedulesForDate(date)
             .filter(marcado)
             .sort(porHora);
+          const fechados = bloqueios
+            .filter((b) => b.dia === chaveDoDia(date))
+            .map(naoAtende);
           return (
             <div
               key={date.toDateString()}
@@ -264,10 +279,19 @@ export function CalendarView({
                 type="button"
                 className="mes-abrir"
                 onClick={() => onOpenDay?.(date)}
-                aria-label={`Abrir ${diaPorExtenso(date)}. ${contar(lista.length)}`}
+                aria-label={[
+                  `Abrir ${diaPorExtenso(date)}`,
+                  contar(lista.length),
+                  ...fechados,
+                ].join(". ")}
               >
                 {date.getDate()}
               </button>
+              {fechados.map((texto) => (
+                <p key={texto} className="mes-fechado" aria-hidden>
+                  <span>{texto}</span>
+                </p>
+              ))}
               {lista.length > 0 && (
                 <>
                   <span className="mes-conta" aria-hidden>
@@ -359,6 +383,7 @@ export function CalendarView({
                   key={b.id}
                   b={b}
                   horas={horas}
+                  lista={listas[i]}
                   onOpen={() => onAbrirBloqueio?.(b)}
                 />
               ))}
