@@ -7,7 +7,10 @@ export interface Faixa {
   ate: number;
 }
 
-type Linha = Pick<Expediente, 'valeDesde' | 'diaSemana' | 'deMin' | 'ateMin'>;
+export type Linha = Pick<
+  Expediente,
+  'valeDesde' | 'diaSemana' | 'deMin' | 'ateMin'
+>;
 
 /** As linhas da versão que valia no dia: a mais recente que já tinha começado. */
 export function versaoDoDia<T extends Linha>(linhas: T[], dia: Dia): T[] {
