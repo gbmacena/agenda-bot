@@ -1,31 +1,17 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, BadRequestException } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
-import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { configurarApp } from './configurar-app';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      exceptionFactory: (errors) => {
-        const formattedErrors = errors.map((error) => ({
-          field: error.property,
-          errors: Object.values(error.constraints || {}),
-        }));
-        return new BadRequestException(formattedErrors);
-      },
-    }),
-  );
-  app.useGlobalFilters(new AllExceptionsFilter());
-  app.useGlobalInterceptors(new ResponseInterceptor());
+  configurarApp(app);
 
   const config = new DocumentBuilder()
-    .setTitle('Calendar API')
-    .setDescription('API for calendar scheduling system')
+    .setTitle('AgendaBot')
+    .setDescription(
+      'Agenda que resolve o horário: cadastros, horários e sugestões.',
+    )
     .setVersion('1.0')
     .addBearerAuth(
       {
@@ -33,7 +19,7 @@ async function bootstrap() {
         scheme: 'bearer',
         bearerFormat: 'JWT',
         name: 'JWT',
-        description: 'Enter JWT token',
+        description: 'Token devolvido por POST /auth/login',
         in: 'header',
       },
       'JWT-auth',

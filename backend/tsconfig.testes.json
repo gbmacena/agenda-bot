@@ -6,7 +6,6 @@
     "dist",
     "src/auth/*.spec.ts",
     "src/bot/*.spec.ts",
-    "src/schedule/*.spec.ts",
-    "src/user/*.spec.ts"
+    "src/schedule/*.spec.ts"
   ]
 }

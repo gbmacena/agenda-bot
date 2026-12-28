@@ -4,6 +4,9 @@ import { AppService } from './app.service';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
+import { ClientesModule } from './clientes/clientes.module';
+import { ServicosModule } from './servicos/servicos.module';
+import { ExpedienteModule } from './expediente/expediente.module';
 import { UserModule } from './user/user.module';
 import { ScheduleModule } from './schedule/schedule.module';
 import { BotModule } from './bot/bot.module';
@@ -18,6 +21,9 @@ import { BotModule } from './bot/bot.module';
     PrismaModule,
     AuthModule,
     UserModule,
+    ClientesModule,
+    ServicosModule,
+    ExpedienteModule,
     ScheduleModule,
     BotModule,
   ],
