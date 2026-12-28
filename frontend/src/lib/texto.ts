@@ -1,4 +1,5 @@
-import { comoData } from "@/lib/agenda";
+import { chaveDoDia, comoData } from "@/lib/agenda";
+import { agoraEmSaoPaulo, hojeEmSaoPaulo } from "@/lib/agora";
 
 /** "18 de dezembro", com o ano só quando está a mais de seis meses. */
 export function diaEscrito(dia: string) {
@@ -46,3 +47,14 @@ export const semAcento = (texto: string) =>
 /** Abre a conversa no WhatsApp de quem clicou, com a mensagem escrita. */
 export const noWhatsapp = (telefone: string, mensagem = "") =>
   `https://wa.me/${telefone}${mensagem && `?text=${encodeURIComponent(mensagem)}`}`;
+
+/** Um instante da API no relógio de São Paulo: "às 10:32" hoje, "sexta às 10:32" depois. */
+export function horaEmSaoPaulo(instante: string) {
+  const quando = agoraEmSaoPaulo(new Date(instante));
+  const hora = quando.toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const dia = chaveDoDia(quando);
+  return dia === hojeEmSaoPaulo() ? `às ${hora}` : `${diaComSemana(dia)}, às ${hora}`;
+}

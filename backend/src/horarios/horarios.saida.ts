@@ -1,5 +1,6 @@
-import type { Cliente, Horario, Servico } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { noBrasil } from '../common/datas';
+import { EM_ABERTO } from '../planos/reservas';
 
 export class QuemSaida {
   id!: string;
@@ -22,6 +23,8 @@ export class HorarioSaida {
   conflitoAntigo!: boolean;
   cliente!: QuemSaida & { telefone: string | null };
   servico!: QuemSaida;
+  /** O plano que está cuidando deste horário */
+  planoId!: string | null;
 }
 
 export class RetratoSaida {
@@ -45,11 +48,21 @@ export class HorarioAbertoSaida extends HorarioSaida {
   historico!: MudancaSaida[];
 }
 
-export const comNomes = { cliente: true, servico: true } as const;
+export const comNomes = {
+  cliente: true,
+  servico: true,
+  reservaDe: { select: { planoId: true } },
+  propostas: {
+    where: { status: { in: [...EM_ABERTO] } },
+    select: { planoId: true },
+  },
+} satisfies Prisma.HorarioInclude;
 
-type Completo = Horario & { cliente: Cliente; servico: Servico };
+export type HorarioCompleto = Prisma.HorarioGetPayload<{
+  include: typeof comNomes;
+}>;
 
-export function mostrarHorario(h: Completo): HorarioSaida {
+export function mostrarHorario(h: HorarioCompleto): HorarioSaida {
   const { dia, hora } = noBrasil(h.inicio);
   return {
     id: h.id,
@@ -65,5 +78,6 @@ export function mostrarHorario(h: Completo): HorarioSaida {
       telefone: h.cliente.telefone,
     },
     servico: { id: h.servico.id, nome: h.servico.nome },
+    planoId: h.reservaDe?.planoId ?? h.propostas[0]?.planoId ?? null,
   };
 }

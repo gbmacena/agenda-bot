@@ -59,6 +59,8 @@ export interface Horario {
   conflitoAntigo: boolean;
   cliente: { id: string; nome: string; telefone: string | null };
   servico: { id: string; nome: string };
+  /** O plano que está cuidando deste horário. */
+  planoId: string | null;
 }
 
 export type ViewMode = "day" | "week" | "month";
@@ -159,4 +161,61 @@ export interface Candidato {
 export interface Adiantamentos {
   vaga: { dia: string; de: string; ate: string } | null;
   candidatos: Candidato[];
+}
+
+export interface ItemDoPlano {
+  horario: Horario;
+  para: Opcao | null;
+  semVaga: Motivo | null;
+  outras: Opcao[];
+}
+
+export interface Simulacao {
+  dia: string;
+  de: string;
+  ate: string;
+  itens: ItemDoPlano[];
+  /** Quem perde a vaga reservada se o período for bloqueado. */
+  reservasPerdidas: string[];
+}
+
+export type StatusProposta =
+  | "AGUARDANDO"
+  | "ACEITA"
+  | "RECUSADA"
+  | "VENCIDA"
+  | "SEM_VAGA"
+  | "RESOLVIDA";
+
+export interface Proposta {
+  id: string;
+  horarioId: string;
+  status: StatusProposta;
+  cliente: { id: string; nome: string; telefone: string | null };
+  servico: { id: string; nome: string };
+  duracaoMin: number;
+  de: { dia: string; hora: string };
+  para: { dia: string; hora: string } | null;
+  escolheuOutro: boolean;
+  motivos: Motivo[];
+  venceEm: string | null;
+  abertaEm: string | null;
+  mensagem: { texto: string; token: string } | null;
+}
+
+export interface PlanoAberto {
+  id: string;
+  dia: string;
+  de: string;
+  ate: string;
+  propostas: Proposta[];
+}
+
+export interface Bloqueio {
+  id: string;
+  dia: string;
+  de: string;
+  ate: string;
+  motivo: string | null;
+  planoId: string | null;
 }

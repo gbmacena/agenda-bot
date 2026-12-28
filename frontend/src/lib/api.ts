@@ -2,6 +2,7 @@ import axios, { AxiosInstance, AxiosResponse } from "axios";
 import {
   Adiantamentos,
   ApiResponse,
+  Bloqueio,
   RegisterData,
   LoginData,
   AuthResponse,
@@ -13,6 +14,9 @@ import {
   Expediente,
   Horario,
   HorarioAberto,
+  Opcao,
+  PlanoAberto,
+  Simulacao,
   Servico,
   Sugestoes,
 } from "@/types";
@@ -115,6 +119,27 @@ class ApiClient {
       `/adiantamentos?${new URLSearchParams(dados)}`,
     );
 
+  simularPlano = (dados: Periodo & { fixados: Item[] }) =>
+    this.pedir<Simulacao>("post", "/planos/simulacao", dados);
+  criarPlano = (dados: Periodo & { itens: Item[] }) =>
+    this.pedir<PlanoAberto>("post", "/planos", dados);
+  getPlanosAbertos = () =>
+    this.pedir<PlanoAberto[]>("get", "/planos?abertos=true");
+  getPlano = (id: string) => this.pedir<PlanoAberto>("get", `/planos/${id}`);
+  abriuMensagem = (propostaId: string) =>
+    this.pedir<PlanoAberto>("post", `/propostas/${propostaId}/mensagem`);
+  getOpcoes = (propostaId: string) =>
+    this.pedir<Opcao[]>("get", `/propostas/${propostaId}/opcoes`);
+  reservar = (propostaId: string, lugar: { dia: string; hora: string }) =>
+    this.pedir<PlanoAberto>("post", `/propostas/${propostaId}/reserva`, lugar);
+
+  getBloqueios = (de: string, ate: string) =>
+    this.pedir<Bloqueio[]>("get", `/bloqueios?de=${de}&ate=${ate}`);
+  bloquear = (periodo: Periodo) =>
+    this.pedir<Bloqueio>("post", "/bloqueios", periodo);
+  desbloquear = (id: string) =>
+    this.pedir<Bloqueio>("delete", `/bloqueios/${id}`);
+
   getClientes = (arquivados = false) =>
     this.pedir<ClienteDaLista[]>("get", "/clientes", { arquivados });
   getCliente = (id: string) =>
@@ -151,6 +176,18 @@ class ApiClient {
   mudarPerfil = (
     dados: Partial<Pick<User, "name" | "whatsappNumber" | "atendeFeriado">>,
   ) => this.pedir<User>("patch", "/user/profile", dados);
+}
+
+/** Sem "de" e "ate", o dia todo. */
+export interface Periodo {
+  dia: string;
+  de?: string;
+  ate?: string;
+}
+
+interface Item {
+  horarioId: string;
+  para: { dia: string; hora: string } | null;
 }
 
 /** Onde e por quanto tempo. "mesmoAssim" libera fora do expediente, bloqueio e feriado. */

@@ -416,6 +416,92 @@
   }
 }
 
+/* Não vou atender */
+.fechar-quando {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem 2rem;
+}
+
+.fechar-parte {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 1.5rem;
+  border: 0;
+}
+
+.fechar-resumo {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 46rem;
+}
+
+.fechar-fim {
+  display: grid;
+  max-width: 34rem;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.pessoas.plano {
+  width: 100%;
+  max-width: 68rem;
+  border-bottom: 2px solid var(--linha);
+}
+
+.plano[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.plano > li {
+  grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 1.6fr) 15rem;
+  align-items: start;
+}
+
+.plano > li > :last-child {
+  justify-self: end;
+}
+
+.plano time {
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.plano span {
+  display: block;
+}
+
+.plano-para strong::first-letter {
+  text-transform: uppercase;
+}
+
+.plano-para[data-falta="true"] strong {
+  color: var(--erro);
+}
+
+.plano > li[data-pronta="true"] {
+  color: var(--tinta-suave);
+}
+
+.plano > li[data-pronta="true"] .plano-para strong {
+  color: var(--hoje);
+}
+
+@media (max-width: 900px) {
+  .plano > li {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    gap: 0.4rem 0.75rem;
+  }
+
+  .plano > li > :nth-child(n + 3) {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
 /* Não deu para usar o lugar escolhido */
 .recusado {
   padding: 0.9rem 1.1rem 0.4rem;

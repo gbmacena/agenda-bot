@@ -12,6 +12,7 @@ import {
   instante,
   somarDias,
 } from '../common/datas';
+import { resolverAMao, semVencidas } from '../planos/reservas';
 import { PrismaService } from '../prisma/prisma.service';
 import { comAgendaTravada, type Transacao } from './agenda-travada';
 import { registrar } from './historico';
@@ -38,6 +39,7 @@ export class HorariosService {
       where: {
         userId,
         inicio: { gte: instante(de, 0), lt: instante(somarDias(ate, 1), 0) },
+        ...semVencidas(new Date()),
       },
       include: comNomes,
       orderBy: [{ inicio: 'asc' }, { id: 'asc' }],
@@ -134,6 +136,8 @@ export class HorariosService {
       if (antes.status !== 'SUSPENSO' && antes.inicio <= agora) {
         throw jaPassou();
       }
+      // Antes de conferir: a vaga reservada para a pessoa pode ser a escolhida
+      if (antes.status === 'SUSPENSO') await resolverAMao(tx, id);
 
       const troca =
         dto.servicoId !== undefined && dto.servicoId !== antes.servicoId
@@ -182,6 +186,7 @@ export class HorariosService {
       }
       const suspenso = antes.status === 'SUSPENSO';
       if (!suspenso && antes.inicio <= agora) throw jaPassou();
+      if (suspenso) await resolverAMao(tx, id);
 
       await registrar(
         tx,

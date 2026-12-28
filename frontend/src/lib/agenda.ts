@@ -45,8 +45,8 @@ export const marcado = (s: Horario) => s.status === "AGENDADO";
 /** O que escrever no balão além da hora. Marcado não diz nada. */
 export const SITUACAO: Record<Horario["status"], string> = {
   AGENDADO: "",
-  RESERVADO: "aguardando resposta",
-  SUSPENSO: "sem novo horário",
+  RESERVADO: "aguardando",
+  SUSPENSO: "a remarcar",
   FALTOU: "faltou",
   CANCELADO: "desmarcado",
 };

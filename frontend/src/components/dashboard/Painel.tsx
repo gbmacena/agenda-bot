@@ -1,12 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Digitando } from "@/components/digitando";
-import { useAgora, useCalendar, useDados, useHorarios } from "@/hooks";
+import { useAgora, useBloqueios, useCalendar, useDados, useHorarios } from "@/hooks";
+import { BloqueioAberto } from "@/components/painel/BloqueioAberto";
+import { Pendentes } from "@/components/painel/Pendentes";
 import { Marcar } from "@/components/painel/Marcar";
 import { type DiaEHora } from "@/components/painel/Quando";
 import { chaveDoDia, comoData, hora, limites } from "@/lib/agenda";
 import { apiClient } from "@/lib/api";
+import { Bloqueio } from "@/types";
 import {
   StatisticsCards,
   UpcomingSchedules,
@@ -40,11 +44,21 @@ export function Painel() {
 
   const { dados: expediente } = useDados(apiClient.getExpediente);
   const [marcando, setMarcando] = useState<DiaEHora | true | null>(null);
-  const abrirEm = useCallback(
-    (dia: Date, minuto: number) =>
-      setMarcando({ dia: chaveDoDia(dia), hora: hora(minuto) }),
-    [],
+  const [abertoDe, setAbertoDe] = useState<Bloqueio | null>(null);
+  const { dados: bloqueios, recarregar: buscarBloqueios } = useBloqueios(
+    chaveDoDia(de),
+    chaveDoDia(ate),
   );
+  const { dados: planos, recarregar: buscarPlanos } = useDados(
+    apiClient.getPlanosAbertos,
+  );
+  const atualizar = () => {
+    buscar(true);
+    buscarBloqueios();
+    buscarPlanos();
+  };
+  const abrirEm = (dia: Date, minuto: number) =>
+    setMarcando({ dia: chaveDoDia(dia), hora: hora(minuto) });
 
   // O Voltar do navegador desfaz a abertura do dia
   useEffect(() => {
@@ -78,6 +92,12 @@ export function Painel() {
           onGoToToday={goToToday}
           onViewModeChange={setViewMode}
         >
+          <Link
+            href={`/dashboard/nao-vou-atender?dia=${chaveDoDia(currentDate)}`}
+            className="botao botao-claro"
+          >
+            Não vou atender
+          </Link>
           <button
             type="button"
             className="botao"
@@ -109,6 +129,7 @@ export function Painel() {
           )}
           {situacao === "pronto" && (
             <>
+              {planos && <Pendentes planos={planos} />}
               <CalendarView
                 viewMode={viewMode}
                 currentDate={currentDate}
@@ -121,7 +142,9 @@ export function Painel() {
                   expediente ? limites(expediente.atual.dias) : undefined
                 }
                 onMarcar={abrirEm}
-                onMudou={() => buscar(true)}
+                onMudou={atualizar}
+                bloqueios={bloqueios ?? undefined}
+                onAbrirBloqueio={setAbertoDe}
                 esperando={trocando}
                 getSchedulesForDate={doDia}
               />
@@ -140,6 +163,16 @@ export function Painel() {
             setMarcando(null);
             setCurrentDate(comoData(h.dia));
             buscar(true);
+          }}
+        />
+      )}
+      {abertoDe && (
+        <BloqueioAberto
+          bloqueio={abertoDe}
+          onClose={() => setAbertoDe(null)}
+          onDesfeito={() => {
+            setAbertoDe(null);
+            atualizar();
           }}
         />
       )}

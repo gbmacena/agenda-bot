@@ -7,8 +7,8 @@ const CONTORNAVEIS = ["FORA_DO_EXPEDIENTE", "BLOQUEADO", "FERIADO"];
 
 interface RecusadoProps {
   erro: ErroLido;
-  /** Repete o envio passando por cima do aviso. */
-  onMesmoAssim: () => void;
+  /** Repete o envio passando por cima do aviso. Sem ele, o aviso não tem saída. */
+  onMesmoAssim?: () => void;
   acao: string;
 }
 
@@ -22,7 +22,7 @@ export function Recusado({ erro, onMesmoAssim, acao }: RecusadoProps) {
           ? `${outro.cliente.nome} já está nesse lugar, das ${outro.hora} às ${hora(intervalo(outro).fim)}.`
           : erro.mensagem}
       </p>
-      {CONTORNAVEIS.includes(erro.motivo ?? "") && (
+      {onMesmoAssim && CONTORNAVEIS.includes(erro.motivo ?? "") && (
         <button type="button" className="ligacao" onClick={onMesmoAssim}>
           {acao} mesmo assim
         </button>

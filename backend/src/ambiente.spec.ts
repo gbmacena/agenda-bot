@@ -1,11 +1,15 @@
 import { lerAmbiente } from './ambiente';
 
 describe('ambiente', () => {
-  const minimo = { DATABASE_URL: 'postgresql://banco', JWT_SECRET: 'segredo' };
+  const minimo = {
+    DATABASE_URL: 'postgresql://banco',
+    JWT_SECRET: 'segredo',
+    LINK_SECRET: 'outro segredo',
+  };
 
   it('diz tudo o que falta de uma vez', () => {
     expect(() => lerAmbiente({ JWT_SECRET: ' ' })).toThrow(
-      'Falta definir no ambiente: DATABASE_URL, JWT_SECRET',
+      'Falta definir no ambiente: DATABASE_URL, JWT_SECRET, LINK_SECRET',
     );
   });
 

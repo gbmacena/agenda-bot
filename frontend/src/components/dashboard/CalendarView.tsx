@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { ViewMode, Horario, CalendarDay } from "@/types";
+import { Bloqueio, CalendarDay, Horario, ViewMode } from "@/types";
 import {
   contar,
   diaDaSemana,
@@ -13,7 +13,9 @@ import {
   horasDaGrade,
   intervalo,
   mesmoDia,
+  chaveDoDia,
   marcado,
+  minutos,
   porHora,
   semCanceladoCoberto,
   SITUACAO,
@@ -33,6 +35,8 @@ interface CalendarViewProps {
   getSchedulesForDate: (date: Date) => Horario[];
   /** Da primeira à última hora trabalhada, em minutos. */
   expediente?: [number, number];
+  bloqueios?: Bloqueio[];
+  onAbrirBloqueio?: (bloqueio: Bloqueio) => void;
   /** Tocou em um espaço vazio. Sem ele, como na página inicial, a grade só mostra. */
   onMarcar?: (dia: Date, minuto: number) => void;
   /** Algum horário mudou pela ficha. */
@@ -161,6 +165,34 @@ function Juntos({ lista, primeira, dia, onOpen }: JuntosProps) {
   );
 }
 
+/** O período em que não se atende, por trás dos balões. */
+function Fechado({
+  b,
+  horas,
+  onOpen,
+}: {
+  b: Bloqueio;
+  horas: number[];
+  onOpen: () => void;
+}) {
+  const [abre, fecha] = [horas[0], horas[0] + horas.length];
+  const de = Math.max(minutos(b.de) / 60, abre);
+  const ate = Math.min(minutos(b.ate) / 60, fecha);
+  if (ate <= de) return null;
+  return (
+    <button
+      type="button"
+      className="fechado"
+      style={
+        { "--de": de - abre, "--dura": ate - de } as React.CSSProperties
+      }
+      onClick={onOpen}
+    >
+      Não atende
+    </button>
+  );
+}
+
 function Vazio({
   periodo,
   onMarcar,
@@ -192,6 +224,8 @@ export function CalendarView({
   onOpenDay,
   getSchedulesForDate,
   expediente,
+  bloqueios = [],
+  onAbrirBloqueio,
   onMarcar,
   onMudou,
   esperando = false,
@@ -262,7 +296,8 @@ export function CalendarView({
     return viewMode === "day" ? lista : semCanceladoCoberto(lista);
   });
   const horas = horasDaGrade(listas.flat(), expediente);
-  const semanaVazia = !esperando && listas.every((l) => l.length === 0);
+  const semanaVazia =
+    !esperando && !bloqueios.length && listas.every((l) => l.length === 0);
 
   const escolher = (d: Date) => {
     const celular = window.matchMedia("(max-width: 900px)").matches;
@@ -317,6 +352,16 @@ export function CalendarView({
               onMarcar(d, horas[0] * 60 + Math.floor(passo) * 30);
             }}
           >
+            {bloqueios
+              .filter((b) => b.dia === chaveDoDia(d))
+              .map((b) => (
+                <Fechado
+                  key={b.id}
+                  b={b}
+                  horas={horas}
+                  onOpen={() => onAbrirBloqueio?.(b)}
+                />
+              ))}
             {listas[i].length > 0 && (
               <ul aria-label={diaPorExtenso(d)}>
                 {emFaixas(listas[i]).map((grupo) => {
@@ -350,7 +395,8 @@ export function CalendarView({
                 })}
               </ul>
             )}
-            {viewMode === "week" && !esperando && !semanaVazia && listas[i].length === 0 && (
+            {viewMode === "week" && !esperando && !semanaVazia && listas[i].length === 0 &&
+              !bloqueios.some((b) => b.dia === chaveDoDia(d)) && (
               <p className="aviso so-celular">Nada marcado neste dia.</p>
             )}
           </div>

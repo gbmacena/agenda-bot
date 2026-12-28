@@ -8,12 +8,12 @@ import {
   somarDias,
 } from '../common/datas';
 import { diaFalado, noDia } from '../common/texto';
-import { OCUPAM } from '../horarios/agenda-travada';
 import { lugarDe } from '../horarios/regras';
 import { comNomes, mostrarHorario } from '../horarios/horarios.saida';
 import { carregarAgenda } from '../motor/carregar-agenda';
 import { quemAdianta } from '../motor/quem-adianta';
 import { PrismaService } from '../prisma/prisma.service';
+import { semVencidas } from '../planos/reservas';
 import { sugerir } from './sugerir';
 import type { AdiantamentosDto, SugestoesDto } from './sugestoes.dto';
 import type { AdiantamentosSaida } from './sugestoes.saida';
@@ -75,7 +75,8 @@ export class SugestoesService {
     const noMesmoDia = await this.prisma.horario.findMany({
       where: {
         userId,
-        status: { in: [...OCUPAM] },
+        status: { in: ['AGENDADO', 'RESERVADO'] },
+        ...semVencidas(agora),
         inicio: { gte: instante(dia, 0), lt: instante(dia, DIA_MIN) },
       },
       select: { id: true, clienteId: true },

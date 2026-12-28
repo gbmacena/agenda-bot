@@ -8,6 +8,7 @@ import {
 import { feriado } from '../common/feriados';
 import { faixasDoDia, type Faixa } from '../expediente/expediente';
 import { OCUPAM, type Transacao } from '../horarios/agenda-travada';
+import { semVencidas } from '../planos/reservas';
 import { livresDoDia, primeiroMinuto } from './livres';
 import type { Agenda, Livre } from './tipos';
 
@@ -18,15 +19,15 @@ interface Janela {
   agora: Date;
   /** Horários que não contam como ocupados: os que estão sendo mudados */
   menos?: string[];
-  /** Um bloqueio que ainda não foi gravado */
-  bloquear?: { inicio: Date; fim: Date };
+  /** Bloqueios que ainda não foram gravados */
+  bloquear?: { inicio: Date; fim: Date }[];
 }
 
 /** Lê do banco só a janela pedida e entrega ao motor em dias e minutos. */
 export async function carregarAgenda(
   tx: Transacao,
   userId: string,
-  { de, ate, agora, menos = [], bloquear }: Janela,
+  { de, ate, agora, menos = [], bloquear = [] }: Janela,
 ): Promise<Agenda> {
   const periodo = {
     inicio: { lt: instante(somarDias(ate, 1), 0) },
@@ -43,6 +44,7 @@ export async function carregarAgenda(
           ...periodo,
           status: { in: [...OCUPAM] },
           id: { notIn: menos },
+          ...semVencidas(agora),
         },
         select: { inicio: true, fim: true },
       },
@@ -56,10 +58,7 @@ export async function carregarAgenda(
   });
 
   const horarios = porDia(conta.horarios);
-  const bloqueios = porDia([
-    ...conta.bloqueios,
-    ...(bloquear ? [bloquear] : []),
-  ]);
+  const bloqueios = porDia([...conta.bloqueios, ...bloquear]);
   const hoje = noBrasil(agora);
   const livres = new Map<Dia, Livre[]>();
   for (let dia = de; dia <= ate; dia = somarDias(dia, 1)) {

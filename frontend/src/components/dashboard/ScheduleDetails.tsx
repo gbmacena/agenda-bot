@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -126,6 +127,14 @@ export function ScheduleDetails({
           </p>
         )}
 
+        {onMudou && s.planoId && (
+          <p>
+            <Link href={`/dashboard/planos/${s.planoId}`} className="ligacao">
+              Ver as respostas dos clientes
+            </Link>
+          </p>
+        )}
+
         {passo === "desmarcar" ? (
           <div className="ficha-pergunta">
             <strong>Quem desmarcou?</strong>
@@ -209,6 +218,7 @@ export function ScheduleDetails({
 
         {onMudou &&
           passo === "ver" &&
+          s.status !== "RESERVADO" &&
           (historico ? (
             <Historico id={s.id} />
           ) : (

@@ -1,8 +1,9 @@
 import { noBrasil, somarDias, type Dia } from '../common/datas';
-import { OCUPAM, type Transacao } from '../horarios/agenda-travada';
+import type { Transacao } from '../horarios/agenda-travada';
 import { carregarAgenda } from '../motor/carregar-agenda';
 import { habito } from '../motor/habito';
 import { melhoresHorarios } from '../motor/melhores-horarios';
+import { semVencidas } from '../planos/reservas';
 import type { Pedido } from '../motor/tipos';
 import { mostrarOpcao } from './sugestoes.saida';
 
@@ -31,8 +32,9 @@ export async function sugerir(
       userId,
       clienteId: cliente.id,
       id: { notIn: menos },
-      status: { in: [...OCUPAM] },
+      status: { in: ['AGENDADO', 'RESERVADO'] },
       fim: { gt: agora },
+      ...semVencidas(agora),
     },
     select: { inicio: true },
   });

@@ -6,7 +6,7 @@ export interface Ambiente {
   proxies: number;
 }
 
-const OBRIGATORIAS = ['DATABASE_URL', 'JWT_SECRET'];
+const OBRIGATORIAS = ['DATABASE_URL', 'JWT_SECRET', 'LINK_SECRET'];
 
 /** Lê as variáveis de ambiente e se recusa a subir se faltar alguma. */
 export function lerAmbiente(env: NodeJS.ProcessEnv): Ambiente {

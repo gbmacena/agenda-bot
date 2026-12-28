@@ -2,6 +2,7 @@ import type { Dia } from '../common/datas';
 import { somarDias } from '../common/datas';
 import { diaFalado } from '../common/texto';
 import { duracaoEscrita, explicar, faixaDe } from './explicar';
+import { melhoresHorarios } from './melhores-horarios';
 import { tirar } from './livres';
 import {
   avaliar,
@@ -30,6 +31,8 @@ export interface SemVaga {
 export interface PlanoMontado {
   propostas: Sugestao[];
   semVaga: SemVaga[];
+  /** Para trocar: outros lugares de cada um, com os demais onde estão. */
+  outras: Map<string, Sugestao[]>;
   custo: number;
 }
 
@@ -241,7 +244,12 @@ export function montarPlano(
     ultimoRecurso,
     fixados = [],
     jeito = 'CONJUNTO',
-  }: Busca & { fixados?: Fixado[]; jeito?: 'ORDEM' | 'CONJUNTO' },
+    outras = 0,
+  }: Busca & {
+    fixados?: Fixado[];
+    jeito?: 'ORDEM' | 'CONJUNTO';
+    outras?: number;
+  },
 ): PlanoMontado {
   const pedidos = new Map(todos.map((p) => [p.id, p]));
   const base = new Montagem(agenda, pedidos);
@@ -303,6 +311,11 @@ export function montarPlano(
   }
 
   return {
+    outras: new Map(
+      outras
+        ? todos.map((p) => [p.id, outrosLugares(final, agenda, p, outras)])
+        : [],
+    ),
     custo: final.custo - custoDaBase,
     propostas: todos.flatMap((p) => {
       const o = final.lugares.get(p.id);
@@ -312,13 +325,7 @@ export function montarPlano(
       .filter((p) => !final.lugares.has(p.id))
       .map((p) => ({
         pedidoId: p.id,
-        motivo: aMao.has(p.id)
-          ? {
-              codigo: 'A_MAO',
-              texto: 'Você vai resolver com a pessoa',
-              contra: true,
-            }
-          : porQueNao(final, agenda, p, pedidos, ultimoRecurso),
+        motivo: porQueNao(final, agenda, p, pedidos, ultimoRecurso, aMao),
       })),
   };
 }
@@ -363,12 +370,35 @@ function explicarNoPlano(
   };
 }
 
+function outrosLugares(
+  m: Montagem,
+  { livres, menorServico }: Agenda,
+  p: Pedido,
+  quantos: number,
+) {
+  const atual = m.lugares.get(p.id);
+  const semEla = m.copia();
+  semEla.tirar(p.id);
+  const dias = [...livres.keys()].filter((dia) => !semEla.jaTemNoDia(p, dia));
+  return melhoresHorarios(
+    {
+      livres: new Map(dias.map((dia) => [dia, semEla.livresDe(dia)])),
+      menorServico,
+    },
+    p,
+    quantos + 1,
+  )
+    .filter((o) => o.dia !== atual?.dia || o.de !== atual.de)
+    .slice(0, quantos);
+}
+
 function porQueNao(
   m: Montagem,
   agenda: Agenda,
   p: Pedido,
   pedidos: ReadonlyMap<string, Pedido>,
   ultimoRecurso: Dia,
+  aMao: ReadonlySet<string>,
 ): Motivo {
   const motivo = (codigo: string, texto: string) => ({
     codigo,
@@ -390,6 +420,9 @@ function porQueNao(
           'SEM_ESPACO',
           `Nenhum espaço de ${duracaoEscrita(p.duracao)} livre até ${diaFalado(ultimoRecurso)}`,
         );
+  }
+  if (aMao.has(p.id)) {
+    return motivo('A_MAO', 'Você vai resolver com a pessoa');
   }
   const quem = new Set<string>();
   for (const [id, o] of m.lugares) {

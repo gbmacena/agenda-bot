@@ -13,5 +13,6 @@ module.exports = function prepararBanco() {
   }
   process.env.DATABASE_URL = url;
   process.env.JWT_SECRET ??= 'segredo-so-de-teste';
+  process.env.LINK_SECRET ??= 'outro-segredo-so-de-teste';
   execSync('npx prisma migrate deploy', { stdio: 'pipe', env: process.env });
 };

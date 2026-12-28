@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { ocupado } from '../common/conflito';
+import { vencerReservas } from '../planos/reservas';
 import type { PrismaService } from '../prisma/prisma.service';
 
 export type Transacao = Prisma.TransactionClient;
@@ -25,7 +26,9 @@ export async function comAgendaTravada<T>(
       async (tx) => {
         await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
         // Depois da espera pela trava, para o "agora" não estar velho
-        return acao(tx, new Date());
+        const agora = new Date();
+        await vencerReservas(tx, userId, agora);
+        return acao(tx, agora);
       },
       // Quem está na fila espera a vez, em vez de receber um erro
       { maxWait: 10_000, timeout: 15_000 },

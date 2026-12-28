@@ -130,6 +130,15 @@
   padding: 0 1.5rem;
 }
 
+.botao-claro {
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.botao-claro:hover {
+  background: var(--recebido-claro);
+}
+
 /* Grade */
 .grade {
   --alto: 5.25rem;
@@ -326,6 +335,7 @@
 }
 
 .balao-situacao {
+  display: block;
   font-style: normal;
   font-weight: 700;
 }
@@ -640,6 +650,46 @@
   opacity: 0.85;
 }
 
+.fechado {
+  position: absolute;
+  top: calc(var(--de) * var(--alto) + 2px);
+  right: 2px;
+  left: 2px;
+  height: calc(var(--dura) * var(--alto) - 2px);
+  padding: 0.35rem 0.5rem;
+  border-radius: 12px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--recebido-claro) 0 6px,
+    var(--papel) 6px 14px
+  );
+  color: var(--tinta-suave);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  display: flex;
+  align-items: flex-end;
+}
+
+.fechado:hover {
+  color: var(--tinta);
+  text-decoration: underline;
+}
+
+.pendentes {
+  grid-column: 1 / -1;
+  padding: 0.75rem 1.1rem;
+  border-radius: 20px 20px 20px 4px;
+  background: var(--recebido-claro);
+}
+
+.pendentes a {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* Mês */
 .mes {
   display: grid;
@@ -762,6 +812,17 @@
   .navegador {
     column-gap: 0;
     padding: 0.25rem 1rem 0.9rem;
+  }
+
+  .navegador-acoes {
+    order: 1;
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1.4fr 1fr;
+  }
+
+  .navegador-acoes .botao {
+    padding: 0 0.75rem;
   }
 
   .navegador-titulo {

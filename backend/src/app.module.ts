@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { PlanosModule } from './planos/planos.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { ClientesModule } from './clientes/clientes.module';
@@ -21,6 +22,7 @@ import { BotModule } from './bot/bot.module';
     PrismaModule,
     AuthModule,
     SugestoesModule,
+    PlanosModule,
     UserModule,
     ClientesModule,
     ServicosModule,
