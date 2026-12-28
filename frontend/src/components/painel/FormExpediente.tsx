@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { fimDoCampo, fimNoCampo } from "@/lib/agenda";
 import { hojeEmSaoPaulo } from "@/lib/agora";
 import { apiClient } from "@/lib/api";
 import { diaEscrito } from "@/lib/texto";
@@ -108,12 +109,12 @@ export function FormExpediente({
                       type="time"
                       step={300}
                       aria-label={`${DIAS[d]}, fim do período ${i + 1}`}
-                      value={f.ate === "24:00" ? "23:59" : f.ate}
+                      value={fimNoCampo(f.ate)}
                       onChange={(e) =>
                         trocar(
                           d,
                           semana[d].map((x, j) =>
-                            j === i ? { ...x, ate: e.target.value } : x,
+                            j === i ? { ...x, ate: fimDoCampo(e.target.value) } : x,
                           ),
                         )
                       }

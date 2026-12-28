@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { formatPhoneNumber } from "@/components/ui/phone-input";
 import { useDados } from "@/hooks";
-import { duracaoPorExtenso, SITUACAO } from "@/lib/agenda";
-import { hojeEmSaoPaulo } from "@/lib/agora";
+import { duracaoPorExtenso, porTempo, SITUACAO } from "@/lib/agenda";
+import { agoraEmSaoPaulo } from "@/lib/agora";
 import { apiClient } from "@/lib/api";
 import { contar, diaEscrito, noWhatsapp, reais } from "@/lib/texto";
 import { Cliente, Horario } from "@/types";
@@ -77,10 +77,10 @@ export function ClienteAberto({ id }: { id: string }) {
       </div>
     );
 
-  const hoje = hojeEmSaoPaulo();
-  const vale = (h: Horario) => h.status === "AGENDADO" && h.dia >= hoje;
-  const proximos = cliente.horarios.filter(vale).reverse();
-  const outros = cliente.horarios.filter((h) => !vale(h));
+  const { proximos, desmarcados, antes } = porTempo(
+    cliente.horarios,
+    agoraEmSaoPaulo(),
+  );
 
   const arquivar = () =>
     enviar(async () => {
@@ -180,15 +180,21 @@ export function ClienteAberto({ id }: { id: string }) {
               {diaEscrito(proximos[proximos.length - 1].dia)}.
             </p>
           )}
-          {outros.length > 0 && (
-            <>
-              <h2>Antes</h2>
-              <ul className="lista">
-                {outros.map((h) => (
-                  <Linha key={h.id} h={h} />
-                ))}
-              </ul>
-            </>
+          {[
+            { titulo: "Desmarcados", lista: desmarcados },
+            { titulo: "Antes", lista: antes },
+          ].map(
+            ({ titulo, lista }) =>
+              lista.length > 0 && (
+                <Fragment key={titulo}>
+                  <h2>{titulo}</h2>
+                  <ul className="lista">
+                    {lista.map((h) => (
+                      <Linha key={h.id} h={h} />
+                    ))}
+                  </ul>
+                </Fragment>
+              ),
           )}
         </section>
       </div>

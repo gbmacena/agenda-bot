@@ -149,3 +149,37 @@ export const diaDaSemana = (d: Date, tipo: "long" | "short" = "long") =>
 
 export const contar = (n: number) =>
   n === 0 ? "Nenhum horário" : n === 1 ? "1 horário" : `${n} horários`;
+
+/**
+ * Onde escrever em um período fechado: a primeira meia hora sem balão. Se não
+ * houver, no começo dele.
+ */
+export function primeiroEspaco(lista: Horario[], de: number, ate: number) {
+  let livre = de;
+  for (const s of lista) {
+    if (intervalo(s).inicio - livre >= 30) break;
+    livre = Math.max(livre, fimNaGrade(s));
+  }
+  return livre + 30 <= ate ? livre : de;
+}
+
+/** Os horários do cliente: o que vem, o que foi desmarcado e o que já passou. */
+export function porTempo(lista: Horario[], agora: Date) {
+  const depois = (s: Horario) =>
+    comoData(s.dia).getTime() + intervalo(s).fim * 60_000 > agora.getTime();
+  // Suspenso espera um dia novo, mesmo que o antigo já tenha passado
+  const vem = (s: Horario) =>
+    s.status === "SUSPENSO" || (s.status === "AGENDADO" && depois(s));
+  const desmarcado = (s: Horario) => s.status === "CANCELADO" && depois(s);
+  const emOrdem = (a: Horario, b: Horario) =>
+    a.dia.localeCompare(b.dia) || porHora(a, b);
+  return {
+    proximos: lista.filter(vem).sort(emOrdem),
+    desmarcados: lista.filter(desmarcado).sort(emOrdem),
+    antes: lista.filter((s) => !vem(s) && !desmarcado(s)),
+  };
+}
+
+/** O campo de hora não tem 24:00. Meia-noite no fim do período é 00:00. */
+export const fimNoCampo = (ate: string) => (ate === "24:00" ? "00:00" : ate);
+export const fimDoCampo = (hora: string) => (hora === "00:00" ? "24:00" : hora);
