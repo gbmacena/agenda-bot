@@ -158,6 +158,27 @@ describe('cadastros', () => {
     });
   });
 
+  it('juntar alguém em uso a um arquivado traz a pessoa de volta', async () => {
+    const novo = async (arquivado: boolean) => {
+      const { id } = (await eu.pedir('post', '/clientes', { nome: 'Ana' }))
+        .dados;
+      await eu.pedir('patch', `/clientes/${id}`, { arquivado });
+      return id as string;
+    };
+    for (const [ficava, saia, fica] of [
+      [true, false, false],
+      [false, true, false],
+      [true, true, true],
+    ]) {
+      const { dados } = await eu.pedir(
+        'post',
+        `/clientes/${await novo(ficava)}/juncao`,
+        { outroId: await novo(saia) },
+      );
+      expect(dados.arquivado).toBe(fica);
+    }
+  });
+
   describe('serviços', () => {
     it('cadastra, muda o preço e arquiva', async () => {
       const novo = await eu.pedir('post', '/servicos', {

@@ -154,7 +154,11 @@ export class ClientesService {
       await tx.cliente.delete({ where: { id: outroId } });
       const junto = await tx.cliente.update({
         where: { id },
-        data: { telefone: fica.telefone ?? sai.telefone },
+        data: {
+          telefone: fica.telefone ?? sai.telefone,
+          // Quem estava em uso pode ter horário marcado: não vai para arquivados
+          arquivadoEm: sai.arquivadoEm && fica.arquivadoEm,
+        },
       });
       return { ...mostrar(junto), horariosMovidos: count };
     });
