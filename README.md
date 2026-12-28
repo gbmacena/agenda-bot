@@ -93,14 +93,34 @@ npm run dev
 
 Digite "CANCELAR" em qualquer etapa para voltar ao menu.
 
-## Testes
+## Demonstração
 
 ```bash
 cd backend
-npm test
+npm run demo
 ```
 
-O GitHub Actions roda os testes e o build do backend, e o lint e o build do frontend, a cada push.
+Cria a conta fictícia `marina@exemplo.com`, senha `demonstracao`, com 8 clientes na próxima quinta. No painel, abra "Não vou atender" e escolha essa quinta. Rodar de novo apaga a conta e cria outra. Não roda com `NODE_ENV=production`.
+
+## Testes
+
+Os testes com banco gravam e apagam. Crie um banco só para eles, com "test" no nome:
+
+```bash
+export TEST_DATABASE_URL=postgresql://usuario:senha@localhost:5432/agendabot_testes
+
+cd backend
+npm test                 # regras, sem banco
+npm run test:banco       # trava, restrição e migração
+npm run test:e2e         # a API inteira
+npm run medir            # tempo e qualidade do motor de horários
+
+cd ../frontend
+npm test
+npm run test:navegador   # os dois lados no Chrome
+```
+
+O GitHub Actions roda lint, tipos, testes e build a cada push.
 
 ## Licença
 
