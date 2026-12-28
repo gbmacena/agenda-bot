@@ -144,14 +144,6 @@ model Horario {
   /// Alterado à mão: "todas as próximas" não passa por cima
   mexido         Boolean       @default(false)
 
-  // Colunas antigas. Saem junto com o bot
-  date       DateTime?
-  startTime  String?
-  endTime    String?
-  clientName String?
-  service    String?
-  duration   Int?
-
   user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   // NoAction e não Restrict: apagar a conta apaga os dois na mesma instrução
   cliente   Cliente     @relation(fields: [clienteId], references: [id], onDelete: NoAction)
@@ -272,12 +264,4 @@ model Historico {
   horario   Horario  @relation(fields: [horarioId], references: [id], onDelete: Cascade)
 
   @@index([horarioId, em])
-}
-
-model BotSession {
-  id          String   @id @default(cuid())
-  phoneNumber String   @unique
-  currentStep String
-  tempData    Json?
-  updatedAt   DateTime @updatedAt
 }

@@ -1,30 +1,27 @@
 import { Conflito } from '../common/conflito';
 import { instante } from '../common/datas';
 import { PrismaService } from '../prisma/prisma.service';
-import { cancelarHorario, marcarHorario } from '../bot/marcar-pelo-nome';
 import { criarConta, gravarHorario } from '../../test/apoio/conta';
-import { comAgendaTravada } from './agenda-travada';
+import { comAgendaTravada, quemOcupa } from './agenda-travada';
 
 describe('agenda travada, com PostgreSQL', () => {
   const prisma = new PrismaService();
 
   afterAll(() => prisma.$disconnect());
 
-  const pedido = {
-    dia: '2030-01-10',
-    startTime: '10:00',
-    endTime: '11:00',
-    clientName: 'Ana',
-    service: 'Retorno',
-  };
+  /** Confere e grava com a agenda travada, como toda gravação da API. */
+  const marcar = (userId: string) =>
+    comAgendaTravada(prisma, userId, async (tx) => {
+      const [de, ate] = [600, 660].map((min) => instante('2030-01-10', min));
+      if (await quemOcupa(tx, userId, de, ate)) return null;
+      return gravarHorario(tx as PrismaService, userId, '2030-01-10', '10:00');
+    });
 
   it('de 50 pedidos juntos para a mesma vaga, só um entra', async () => {
     const { id: userId } = await criarConta(prisma);
 
     const respostas = await Promise.all(
-      Array.from({ length: 50 }, () =>
-        marcarHorario(prisma, { userId, ...pedido }),
-      ),
+      Array.from({ length: 50 }, () => marcar(userId)),
     );
 
     expect(respostas.filter(Boolean)).toHaveLength(1);
@@ -80,33 +77,8 @@ describe('agenda travada, com PostgreSQL', () => {
   it('a mesma hora em outra conta não atrapalha', async () => {
     const [a, b] = [await criarConta(prisma), await criarConta(prisma)];
 
-    expect(
-      await marcarHorario(prisma, { userId: a.id, ...pedido }),
-    ).toBeTruthy();
-    expect(
-      await marcarHorario(prisma, { userId: b.id, ...pedido }),
-    ).toBeTruthy();
-  });
-
-  it('guarda no histórico quem marcou e quem desmarcou', async () => {
-    const { id: userId } = await criarConta(prisma);
-    const horario = await marcarHorario(prisma, { userId, ...pedido });
-
-    await cancelarHorario(prisma, userId, horario!.id);
-
-    const historico = await prisma.historico.findMany({
-      where: { horarioId: horario!.id },
-      orderBy: { em: 'asc' },
-    });
-    expect(historico.map((h) => [h.acao, h.autor])).toEqual([
-      ['CRIADO', 'PROFISSIONAL'],
-      ['CANCELADO', 'PROFISSIONAL'],
-    ]);
-    expect(historico[0].para).toMatchObject({
-      dia: '2030-01-10',
-      hora: '10:00',
-    });
-    expect(horario!.inicio).toEqual(instante('2030-01-10', 600));
+    expect(await marcar(a.id)).toBeTruthy();
+    expect(await marcar(b.id)).toBeTruthy();
   });
 
   it('apagar a conta apaga tudo dela', async () => {

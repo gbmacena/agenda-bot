@@ -37,7 +37,6 @@ export default defineConfig({
         DATABASE_URL: TEST_DATABASE_URL,
         JWT_SECRET: "segredo-so-de-teste",
         LINK_SECRET: "outro-segredo-so-de-teste",
-        BOT_API_KEY: "chave-so-de-teste",
         FRONTEND_URLS: site,
         PORT: PORTA_API,
       },

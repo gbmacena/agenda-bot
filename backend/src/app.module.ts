@@ -13,7 +13,6 @@ import { SeriesModule } from './series/series.module';
 import { SaudeController } from './saude/saude.controller';
 import { SugestoesModule } from './sugestoes/sugestoes.module';
 import { UserModule } from './user/user.module';
-import { BotModule } from './bot/bot.module';
 
 @Module({
   imports: [
@@ -34,7 +33,6 @@ import { BotModule } from './bot/bot.module';
     HorariosModule,
     SeriesModule,
     NumerosModule,
-    BotModule,
   ],
   controllers: [SaudeController],
 })

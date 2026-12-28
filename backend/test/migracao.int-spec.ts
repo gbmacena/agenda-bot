@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const NOVA = '20261227200000_agenda_com_clientes';
+const RETIRA = '20261228120000_retira_o_bot';
 
 /** Banco próprio, parado na versão antiga, com os defeitos que ela deixava gravar. */
 describe('migração dos horários antigos', () => {
@@ -13,11 +14,25 @@ describe('migração dos horários antigos', () => {
   const banco = new PrismaClient({ datasourceUrl: url.toString() });
   const pasta = mkdtempSync(join(tmpdir(), 'migracao-'));
 
-  const migrar = (schema: string) =>
-    execSync(`npx prisma migrate deploy --schema ${schema}`, {
+  const prisma = (comando: string) =>
+    execSync(`npx prisma migrate ${comando}`, {
       stdio: 'pipe',
       env: { ...process.env, DATABASE_URL: url.toString() },
     });
+
+  /** Para na versão anterior a esta migração. */
+  const migrarAntesDe = (parada: string) => {
+    cpSync('prisma', pasta, { recursive: true });
+    for (const nome of readdirSync(join(pasta, 'migrations'))) {
+      if (nome >= parada && nome !== 'migration_lock.toml') {
+        rmSync(join(pasta, 'migrations', nome), { recursive: true });
+      }
+    }
+    prisma(`deploy --schema ${join(pasta, 'schema.prisma')}`);
+  };
+  /** O que a retirada das colunas disse quando faltava um original. */
+  let recusa = '';
+  let colunasNaRecusa = 0;
 
   beforeAll(async () => {
     const dono = new PrismaClient();
@@ -26,13 +41,7 @@ describe('migração dos horários antigos', () => {
     );
     await dono.$disconnect();
 
-    cpSync('prisma', pasta, { recursive: true });
-    for (const nome of readdirSync(join(pasta, 'migrations'))) {
-      if (nome >= NOVA && nome !== 'migration_lock.toml') {
-        rmSync(join(pasta, 'migrations', nome), { recursive: true });
-      }
-    }
-    migrar(join(pasta, 'schema.prisma'));
+    migrarAntesDe(NOVA);
 
     await banco.$executeRaw`
       INSERT INTO "User" ("id", "name", "email", "password") VALUES
@@ -52,7 +61,18 @@ describe('migração dos horários antigos', () => {
         ('h-ilegivel',  'marina', '2027-01-17 00:00', 'cedo',  'tarde', 'Ana   Souza', 'Visita',   0,    'AGENDADO'),
         ('i-invertido', 'marina', '2027-01-18 00:00', '10:00', '09:00', '',            'Retorno',  NULL, 'ESTRANHO')`;
 
-    migrar('prisma/schema.prisma');
+    migrarAntesDe(RETIRA);
+    await banco.$executeRaw`UPDATE "Historico" SET "acao" = 'PERDIDO' WHERE "horarioId" = 'a-painel'`;
+    try {
+      prisma('deploy');
+    } catch (e) {
+      recusa = String((e as { stderr: Buffer }).stderr);
+    }
+    [{ n: colunasNaRecusa }] = await banco.$queryRaw<{ n: number }[]>`
+      SELECT count("clientName")::int AS n FROM "Schedule"`;
+    await banco.$executeRaw`UPDATE "Historico" SET "acao" = 'IMPORTADO' WHERE "acao" = 'PERDIDO'`;
+    prisma(`resolve --rolled-back ${RETIRA}`);
+    prisma('deploy');
   });
 
   afterAll(async () => {
@@ -74,6 +94,15 @@ describe('migração dos horários antigos', () => {
       endTime: 'tarde',
       duration: 0,
     });
+  });
+
+  it('só apaga as colunas antigas com o original de todos guardado', async () => {
+    expect(recusa).toContain('horários antigos sem o original');
+    expect(colunasNaRecusa).toBe(9);
+    const restam = await banco.$queryRaw`
+      SELECT column_name FROM information_schema.columns
+      WHERE table_name = 'Schedule' AND column_name IN ('clientName', 'startTime')`;
+    expect(restam).toEqual([]);
   });
 
   it('acerta o dia, a hora e a duração', async () => {
