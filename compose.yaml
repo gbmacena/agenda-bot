@@ -1,0 +1,47 @@
+# docker compose up --build
+# O site abre em http://localhost:3001. Senhas e segredos daqui são só para uso local.
+services:
+  banco:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cabeai
+      POSTGRES_PASSWORD: local
+    volumes:
+      - dados:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U postgres -d cabeai
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:local@banco:5432/cabeai
+      JWT_SECRET: ${JWT_SECRET:-segredo-so-para-uso-local}
+      LINK_SECRET: ${LINK_SECRET:-outro-segredo-so-para-uso-local}
+      FRONTEND_URLS: http://localhost:${PORTA_SITE:-3001}
+    ports:
+      - "${PORTA_API:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      retries: 20
+
+  site:
+    build:
+      context: ./frontend
+      args:
+        # O endereço da API visto do navegador, e não de dentro do Docker
+        NEXT_PUBLIC_API_URL: http://localhost:${PORTA_API:-3000}
+        NEXT_PUBLIC_SITE_URL: http://localhost:${PORTA_SITE:-3001}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${PORTA_SITE:-3001}:3001"
+
+volumes:
+  dados:
