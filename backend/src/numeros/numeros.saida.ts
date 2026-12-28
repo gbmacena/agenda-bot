@@ -46,6 +46,18 @@ export class GrupoSaida {
   semPreco!: number;
 }
 
+export class SumidoSaida {
+  id!: string;
+  nome!: string;
+  telefone!: string | null;
+  ultimaVisita!: string;
+  /** De quantos em quantos dias vinha */
+  aCada!: number;
+  semVir!: number;
+  /** Pronta para o WhatsApp, com até dois horários livres */
+  mensagem!: string;
+}
+
 export class NumerosSaida {
   /** @example "2027-01" */
   mes!: string;
@@ -56,4 +68,10 @@ export class NumerosSaida {
   /** Os 5 que mais pagaram. Sem preço nenhum, os que mais vieram */
   melhores!: GrupoSaida[];
   servicos!: GrupoSaida[];
+}
+
+export class SumidosSaida {
+  total!: number;
+  /** Os 10 mais atrasados em relação ao próprio costume */
+  lista!: SumidoSaida[];
 }

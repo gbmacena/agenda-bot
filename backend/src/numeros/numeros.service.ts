@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { instante, noBrasil, somarDias } from '../common/datas';
+import { instante, meiaNoiteUTC, noBrasil, somarDias } from '../common/datas';
+import { diaFalado } from '../common/texto';
 import { PrismaService } from '../prisma/prisma.service';
+import { sugerir } from '../sugestoes/sugerir';
 import {
   lerMes,
   maisVazios,
@@ -9,7 +11,11 @@ import {
   porClienteEServico,
   type Conta,
 } from './calcular';
-import type { NumerosSaida } from './numeros.saida';
+import type { NumerosSaida, SumidosSaida } from './numeros.saida';
+import { sumiu } from './sumiram';
+
+/** Cada pessoa da lista custa uma busca de horários. */
+const QUANTOS_SUMIDOS = 10;
 
 @Injectable()
 export class NumerosService {
@@ -33,6 +39,63 @@ export class NumerosService {
       perdas: perdas(conta, mes),
       ...porClienteEServico(conta, mes),
     };
+  }
+
+  /** Não depende do mês: é sobre hoje. */
+  async sumidos(userId: string, agora = new Date()): Promise<SumidosSaida> {
+    const hoje = noBrasil(agora).dia;
+    const clientes = await this.prisma.cliente.findMany({
+      where: {
+        userId,
+        arquivadoEm: null,
+        // Suspenso espera um novo horário: não sumiu. Reserva sempre tem um
+        horarios: { none: { status: 'SUSPENSO' } },
+        series: {
+          none: { OR: [{ ate: null }, { ate: { gte: meiaNoiteUTC(hoje) } }] },
+        },
+      },
+      include: {
+        // Com os futuros: quem já vai voltar não sumiu
+        horarios: {
+          where: { status: 'AGENDADO' },
+          select: { inicio: true, servico: { select: { duracaoMin: true } } },
+          orderBy: { inicio: 'desc' },
+        },
+      },
+    });
+    const todos = clientes
+      .flatMap((c) => {
+        const visto = sumiu(
+          c.horarios.map((h) => noBrasil(h.inicio).dia),
+          hoje,
+        );
+        return visto ? [{ ...c, ...visto }] : [];
+      })
+      .sort(
+        (a, b) =>
+          b.semVir / b.aCada - a.semVir / a.aCada ||
+          a.nome.localeCompare(b.nome, 'pt-BR'),
+      );
+    const lista = await Promise.all(
+      todos.slice(0, QUANTOS_SUMIDOS).map(async (c) => {
+        const { opcoes } = await sugerir(this.prisma, userId, {
+          cliente: c,
+          duracao: c.horarios[0].servico.duracaoMin,
+          dia: hoje,
+          agora,
+        });
+        return {
+          id: c.id,
+          nome: c.nome,
+          telefone: c.telefone,
+          ultimaVisita: c.ultima,
+          aCada: c.aCada,
+          semVir: c.semVir,
+          mensagem: chamar(c.nome, opcoes.slice(0, 2)),
+        };
+      }),
+    );
+    return { total: todos.length, lista };
   }
 
   private async ler(userId: string, de: string, agora: Date): Promise<Conta> {
@@ -71,4 +134,12 @@ export class NumerosService {
       primeiro && primeiro.inicio < createdAt ? primeiro.inicio : createdAt;
     return { ...resto, agora, inicioDeUso: noBrasil(comeco).dia };
   }
+}
+
+function chamar(nome: string, opcoes: { dia: string; hora: string }[]) {
+  const lugares = opcoes.map((o) => `${diaFalado(o.dia)}, às ${o.hora}`);
+  const convite = lugares.length
+    ? `Tenho horário ${lugares.join(' ou ')}. ${lugares.length > 1 ? 'Algum serve' : 'Serve'} para você?`
+    : 'Quer marcar um horário?';
+  return `Oi, ${nome}! Faz um tempo que você não vem. ${convite}`;
 }

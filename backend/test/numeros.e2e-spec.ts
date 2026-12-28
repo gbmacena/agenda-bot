@@ -2,6 +2,7 @@ import type { Origem, Prisma, StatusHorario } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { agoraNoBrasil, somarDias } from '../src/common/datas';
 import { NumerosService } from '../src/numeros/numeros.service';
+import type { SumidosSaida } from '../src/numeros/numeros.saida';
 import { subirApi, type Api, type Sessao } from './apoio/api';
 import { gravarHorario } from './apoio/conta';
 
@@ -378,5 +379,126 @@ describe('números do mês', () => {
     for (const mes of [depois, '2026-13', '']) {
       expect((await eu.pedir('get', `/numeros?mes=${mes}`)).status).toBe(400);
     }
+  });
+
+  describe('quem sumiu', () => {
+    const hoje = agoraNoBrasil().dia;
+    const antes = (dias: number) => somarDias(hoje, -dias);
+    /** Uma pessoa que veio há tantos dias, uma vez para cada número. */
+    async function pessoa(nome: string, ...ha: number[]) {
+      const primeira = await gravarHorario(
+        api.prisma,
+        eu.dono.id,
+        antes(ha[0]),
+        '09:00',
+        { cliente: nome, duracaoMin: 5 },
+      );
+      const { clienteId, servicoId } = primeira;
+      for (const dias of ha.slice(1)) {
+        await gravarHorario(api.prisma, eu.dono.id, antes(dias), '09:00', {
+          clienteId,
+          servicoId,
+          duracaoMin: 5,
+        });
+      }
+      return { clienteId, servicoId };
+    }
+    const sumidos = async () =>
+      (await eu.pedir('get', '/numeros/sumidos')).dados as SumidosSaida;
+
+    it('mostra o costume, há quanto tempo e dois horários que existem', async () => {
+      const { clienteId, servicoId } = await pessoa('Paula', 105, 85, 65, 45);
+      await pessoa('Só duas vezes', 80, 60);
+      await pessoa('No ritmo', 53, 33, 13);
+      const { total, lista } = await sumidos();
+
+      expect(total).toBe(1);
+      expect(lista).toEqual([
+        {
+          id: clienteId,
+          nome: 'Paula',
+          telefone: null,
+          ultimaVisita: antes(45),
+          aCada: 20,
+          semVir: 45,
+          mensagem: expect.any(String),
+        },
+      ]);
+      const { opcoes } = (
+        await eu.pedir(
+          'get',
+          `/sugestoes?clienteId=${clienteId}&servicoId=${servicoId}`,
+        )
+      ).dados;
+      const [a, b] = (opcoes as { dia: string; hora: string }[]).map(
+        (o) => `${o.dia.slice(8)}/${o.dia.slice(5, 7)}, às ${o.hora}`,
+      );
+      expect(lista[0].mensagem).toMatch(/^Oi, Paula! Faz um tempo/);
+      expect(lista[0].mensagem).toContain(a);
+      expect(lista[0].mensagem).toContain(b);
+      expect(lista[0].mensagem).toMatch(/Algum serve para você\?$/);
+    });
+
+    it('quem já vai voltar, foi arquivado ou só faltou não aparece', async () => {
+      const [volta, espera, fora, fixo, faltou] = [
+        await pessoa('Volta', 106, 86, 66),
+        await pessoa('Espera', 107, 87, 67),
+        await pessoa('Fora', 108, 88, 68),
+        await pessoa('Fixo', 109, 89, 69),
+        await pessoa('Faltou', 110, 90, 70),
+      ];
+      expect((await sumidos()).total).toBe(5);
+
+      const gravar = (
+        quem: typeof volta,
+        dia: string,
+        status: 'AGENDADO' | 'SUSPENSO' | 'FALTOU',
+      ) =>
+        gravarHorario(api.prisma, eu.dono.id, dia, '10:00', {
+          ...quem,
+          status,
+        });
+      await gravar(volta, somarDias(hoje, 3), 'AGENDADO');
+      await gravar(espera, somarDias(hoje, 4), 'SUSPENSO');
+      await gravar(faltou, antes(2), 'FALTOU');
+      await api.prisma.cliente.update({
+        where: { id: fora.clienteId },
+        data: { arquivadoEm: new Date() },
+      });
+      await api.prisma.serie.create({
+        data: {
+          userId: eu.dono.id,
+          ...fixo,
+          primeiroDia: new Date(antes(69)),
+          inicioMin: 540,
+          geradaAte: new Date(antes(69)),
+          duracaoMin: 5,
+          intervaloSemanas: 1,
+        },
+      });
+      // Falta não é visita: quem faltou continua sem vir
+      expect((await sumidos()).lista.map((p) => p.nome)).toEqual(['Faltou']);
+    });
+
+    it('no máximo dez, dos mais atrasados em relação ao próprio costume', async () => {
+      for (let i = 0; i < 12; i++) {
+        await pessoa(`P${i}`, 200 + i, 180 + i, 160 + i);
+      }
+      const { total, lista } = await sumidos();
+      expect(total).toBe(12);
+      expect(lista.map((p) => p.semVir)).toEqual(
+        [11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map((i) => 160 + i),
+      );
+    });
+
+    it('sem vaga nenhuma, a mensagem só pergunta', async () => {
+      await pessoa('Paula', 105, 85, 65, 45);
+      await api.prisma.expediente.deleteMany({
+        where: { userId: eu.dono.id },
+      });
+      expect((await sumidos()).lista[0].mensagem).toBe(
+        'Oi, Paula! Faz um tempo que você não vem. Quer marcar um horário?',
+      );
+    });
   });
 });
