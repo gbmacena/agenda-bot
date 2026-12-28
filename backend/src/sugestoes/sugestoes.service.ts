@@ -12,6 +12,7 @@ import { lugarDe } from '../horarios/regras';
 import { comNomes, mostrarHorario } from '../horarios/horarios.saida';
 import { carregarAgenda } from '../motor/carregar-agenda';
 import { quemAdianta } from '../motor/quem-adianta';
+import type { Livre } from '../motor/tipos';
 import { PrismaService } from '../prisma/prisma.service';
 import { semVencidas } from '../planos/reservas';
 import { sugerir } from './sugerir';
@@ -83,8 +84,23 @@ export class SugestoesService {
     });
 
     const horarios = new Map(depois.map((h) => [h.id, h]));
+    // Quem encosta na vaga sai de onde está ao adiantar
+    const vizinho = depois.find((h) => +h.inicio === +instante(dia, faixa.ate));
+    const semEle = new Map<string, Livre>();
+    if (vizinho) {
+      const agenda = await carregarAgenda(this.prisma, userId, {
+        de: dia,
+        ate: dia,
+        agora,
+        menos: [vizinho.id],
+      });
+      const espaco = agenda.livres
+        .get(dia)
+        ?.find((f) => f.de <= faixa.de && faixa.ate <= f.ate);
+      if (espaco) semEle.set(vizinho.id, espaco);
+    }
     const lista = quemAdianta(
-      { dia, faixa, menorServico },
+      { dia, faixa, menorServico, semEle },
       depois.map((h) => ({
         id: h.id,
         clienteId: h.clienteId,

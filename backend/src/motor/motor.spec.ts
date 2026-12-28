@@ -272,16 +272,34 @@ describe('5.000 agendas sorteadas', () => {
 describe('5.000 vagas sorteadas', () => {
   it('ao desmarcar, quem adianta cabe, e a ordem não muda', () => {
     let achados = 0;
+    let vizinhos = 0;
     for (let semente = 1; semente <= 5000; semente++) {
       const s = sorteador(semente);
       const { mapa, agenda } = sortearAgenda(s);
       const dias = [...agenda.livres].filter(([, l]) => l.length);
       if (!dias.length) continue;
       const [d, livres] = s.um(dias);
+      const faixa = s.um(livres);
+      // Quem vem logo depois da vaga também pode adiantar, e sai de onde está
+      const doDia = mapa.get(d)!;
+      const depois = doDia.horarios.find((h) => h.de === faixa.ate);
+      const semEle = {
+        ...doDia,
+        horarios: doDia.horarios.filter((h) => h !== depois),
+      };
+      const livresSemEle = livresDoDia(semEle);
       const vaga = {
         dia: d,
-        faixa: s.um(livres),
+        faixa,
         menorServico: agenda.menorServico,
+        semEle: new Map(
+          depois && [
+            [
+              'vizinho',
+              livresSemEle.find((l) => l.de <= faixa.de && faixa.ate <= l.ate)!,
+            ],
+          ],
+        ),
       };
       const pedidos = Array.from({ length: 6 }, (_, i) =>
         sortearPedido(s, String(i), {
@@ -289,13 +307,29 @@ describe('5.000 vagas sorteadas', () => {
           semTelefone: s.real() < 0.2,
         }),
       );
+      if (depois) {
+        pedidos.push(
+          sortearPedido(s, 'vizinho', {
+            dia: d,
+            min: depois.de,
+            duracao: depois.ate - depois.de,
+            diasOcupados: new Set(),
+          }),
+        );
+      }
       const lista = quemAdianta(vaga, pedidos);
       achados += lista.length;
       for (const o of lista) {
         const p = pedidos.find((x) => x.id === o.pedidoId)!;
-        const erros = problemas(mapa.get(d), p, o);
+        const ehVizinho = p.id === 'vizinho';
+        if (ehVizinho) vizinhos++;
+        const erros = problemas(ehVizinho ? semEle : doDia, p, o);
+        if (o.ate > faixa.ate) erros.push('fora da vaga');
+        const vista = ehVizinho
+          ? { ...agenda, livres: new Map([[d, livresSemEle]]) }
+          : agenda;
         for (const m of o.motivos) {
-          if (!verdade(m, o, p, agenda)) erros.push(`mentira: ${m.texto}`);
+          if (!verdade(m, o, p, vista)) erros.push(`mentira: ${m.texto}`);
         }
         if (!o.motivos.length) erros.push('sem motivo');
         if (erros.length)
@@ -304,5 +338,6 @@ describe('5.000 vagas sorteadas', () => {
       expect(quemAdianta(vaga, s.embaralhar(pedidos))).toEqual(lista);
     }
     expect(achados).toBeGreaterThan(5000);
+    expect(vizinhos).toBeGreaterThan(200);
   });
 });

@@ -181,6 +181,31 @@ describe('quem pode adiantar', () => {
     expect(sem.dados.candidatos).toEqual([]);
   });
 
+  it('quem vem logo depois da vaga não encosta em si mesmo', async () => {
+    await api.prisma.horario.deleteMany({ where: { userId: eu.dono.id } });
+    await gravarHorario(api.prisma, eu.dono.id, dia, '08:00', {
+      duracaoMin: 360,
+    });
+    await gravarHorario(api.prisma, eu.dono.id, dia, '15:00', {
+      cliente: 'Bia',
+      duracaoMin: 45,
+    });
+
+    const { dados } = await pedir();
+
+    // Sem Bia às 15:00, o espaço vai até o fim do dia: nada fica preenchido
+    expect(dados.candidatos).toMatchObject([
+      {
+        cliente: { nome: 'Bia' },
+        para: { dia, hora: '14:00' },
+        motivos: [
+          { texto: 'No mesmo dia' },
+          { texto: 'Encosta no horário das 08:00, sem deixar buraco' },
+        ],
+      },
+    ]);
+  });
+
   it('vaga que já foi ocupada devolve lista vazia, e não erro', async () => {
     await gravarHorario(api.prisma, eu.dono.id, dia, '14:00');
     const { status, dados } = await pedir();
