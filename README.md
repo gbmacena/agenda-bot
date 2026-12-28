@@ -1,71 +1,80 @@
-# AgendaBot
+# Cabe Aí
 
-Agenda para quem trabalha com hora marcada. O dono marca, consulta e cancela horários conversando com um bot no WhatsApp e vê a semana em um painel no navegador.
+Agenda para quem trabalha com hora marcada. Quando o profissional não pode atender um dia, o sistema encontra um novo horário para cada cliente e prepara a mensagem para enviar.
 
 O projeto ainda não está publicado. Para testar, siga [Como rodar](#como-rodar).
 
+![Agenda da semana com os horários marcados e os próximos atendimentos](./previews/dashboard.png)
+
 ## Telas
 
-### Página inicial
+### Não vou atender
 
-![Página inicial: a conversa com o bot vira horário na agenda](./previews/landing-page.png)
+![Oito clientes de quinta-feira, com o novo horário sugerido para seis deles e o motivo de cada sugestão](./previews/reschedule.png)
 
-### Painel da semana
+### Link do cliente
 
-![Painel com os horários da semana e os próximos atendimentos](./previews/dashboard.png)
+![No celular, o cliente vê a vaga reservada, escolhe outra e confirma](./previews/client-link.png)
 
 ## O que faz
 
-**No WhatsApp**
-
-- Marca horário perguntando cliente, serviço, data, hora e duração
-- Recusa horário que cruza com outro já marcado ou que já passou
-- Lista os próximos agendamentos e cancela o escolhido
-
-**No painel**
-
-- Mostra a agenda por dia, semana e mês
-- Mostra os próximos horários e os detalhes de cada atendimento
+- Sugere até três horários ao marcar, com o motivo de cada um
+- Fecha um dia e propõe um novo lugar para todos os clientes de uma vez
+- Reserva a vaga e gera um link para o cliente confirmar ou escolher outra, sem login
+- Mostra quem pode adiantar o horário quando alguém desmarca
+- Repete o horário de clientes fixos, a cada uma até quatro semanas
+- Mostra ocupação, perdas com faltas e desmarcações, melhores clientes e quem parou de vir
 
 ## Como funciona
 
-1. O dono manda uma mensagem para o número do bot, usando o WhatsApp cadastrado na conta.
-2. O bot repassa a mensagem para a API. Ele não acessa o banco.
-3. A API guarda em que etapa a conversa está, grava o horário e devolve a resposta.
-4. O painel lê a mesma API e mostra o horário na agenda.
+1. O profissional abre "Não vou atender" e escolhe o dia. Nada é gravado ainda.
+2. A API lê a agenda, e o motor escolhe um lugar para cada cliente olhando todos juntos.
+3. O profissional confere, troca o que quiser e confirma. A API fecha o dia e reserva as vagas na mesma transação.
+4. O site abre o WhatsApp do profissional com a mensagem e o link prontos. Quem envia é ele.
+5. O cliente confirma ou escolhe outro horário, e o painel mostra a resposta.
+
+[Desenho da arquitetura](./docs/arquitetura.svg)
 
 ## Decisões técnicas
 
-- **Dois pedidos juntos não marcam o mesmo horário.** Conferir se está livre e gravar acontecem na mesma transação, com a agenda do dono travada.
-- **A API só aceita mensagens do bot.** Os dois lados usam a mesma chave, `BOT_API_KEY`.
-- **Cancelar não apaga.** O status vira `CANCELADO`, o horário fica livre e o registro continua no banco.
-- **Login e cadastro têm limite.** São até 10 tentativas por minuto de cada IP.
+- **Dois pedidos não ocupam o mesmo horário.** Conferir e gravar acontecem com a agenda da conta travada, e uma restrição no PostgreSQL recusa horários que se cruzam.
+- **O dia fechado é resolvido em conjunto.** Encaixar um cliente por vez pode gastar com o primeiro a única vaga que servia ao segundo.
+- **A reserva é uma linha na tabela de horários.** Assim a mesma restrição protege a vaga separada e a vaga marcada.
+- **Não há tarefa agendada.** Reservas vencidas e datas de clientes fixos são acertadas na próxima gravação, porque a hospedagem gratuita dorme.
+- **O banco guarda só o hash do link.** Quem copiar o banco não consegue abrir a página de um cliente.
+- **Preço e expediente guardam o valor da época.** Mudar o preço hoje não altera os números do mês passado.
 
 ## Tecnologias
 
-- **Frontend:** Next.js 16, TypeScript, Tailwind CSS, shadcn/ui, React Hook Form e Zod
-- **Backend:** NestJS, Prisma, PostgreSQL, JWT e bcrypt
-- **Bot:** whatsapp-web.js e TypeScript
-- **Qualidade:** Jest, ESLint e GitHub Actions
+- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS, React Hook Form e Zod
+- **Backend:** NestJS 11, Prisma, PostgreSQL 16, JWT e bcrypt
+- **Testes:** Jest, Vitest e Playwright
 
 ## Como rodar
 
-Você precisa do Node.js 20.9 ou mais novo, do PostgreSQL e de dois números de WhatsApp: um para o bot e outro para você.
+### Com Docker
 
-### 1. Backend
+```bash
+docker compose up --build
+```
+
+O site abre em `http://localhost:3001` e a documentação da API em `http://localhost:3000/api`.
+
+### Sem Docker
+
+Você precisa do Node.js 20.19 ou mais novo e do PostgreSQL 16.
 
 ```bash
 cd backend
 npm install
 cp .env.example .env
 # Preencha o .env
-npx prisma migrate dev
+npx prisma migrate deploy
+npm run demo
 npm run start:dev
 ```
 
-A API abre em `http://localhost:3000` e a documentação das rotas em `http://localhost:3000/api`.
-
-### 2. Frontend
+Em outro terminal:
 
 ```bash
 cd frontend
@@ -73,54 +82,24 @@ npm install
 npm run dev -- -p 3001
 ```
 
-O site abre em `http://localhost:3001`. Se a API estiver em outro endereço, informe em `NEXT_PUBLIC_API_URL`.
-
-### 3. Bot
-
-```bash
-cd bot
-npm install
-cp .env.example .env
-# Preencha a BOT_API_KEY com o mesmo valor do backend
-npm run dev
-```
-
-### 4. Primeira conversa
-
-1. Escaneie, com o WhatsApp do bot, o QR Code que aparece no terminal.
-2. Crie sua conta no site com o número do seu WhatsApp.
-3. Desse número, envie "Oi" para o bot e responda com o número da opção.
-
-Digite "CANCELAR" em qualquer etapa para voltar ao menu.
-
-## Demonstração
-
-```bash
-cd backend
-npm run demo
-```
-
-Cria a conta fictícia `marina@exemplo.com`, senha `demonstracao`, com 8 clientes na próxima quinta. No painel, abra "Não vou atender" e escolha essa quinta. Rodar de novo apaga a conta e cria outra. Não roda com `NODE_ENV=production`.
+O `npm run demo` cria uma agenda de exemplo. Entre com `marina@exemplo.com` e a senha `demonstracao`. Se a API estiver em outro endereço, informe em `NEXT_PUBLIC_API_URL`.
 
 ## Testes
 
-Os testes com banco gravam e apagam. Crie um banco só para eles, com "test" no nome:
-
 ```bash
-export TEST_DATABASE_URL=postgresql://usuario:senha@localhost:5432/agendabot_testes
-
 cd backend
-npm test                 # regras, sem banco
-npm run test:banco       # trava, restrição e migração
-npm run test:e2e         # a API inteira
-npm run medir            # tempo e qualidade do motor de horários
+npm test
+# Os dois abaixo usam um banco separado, com "test" no nome
+export TEST_DATABASE_URL="postgresql://user:password@localhost:5432/cabeai_testes"
+npm run test:banco
+npm run test:e2e
 
 cd ../frontend
 npm test
-npm run test:navegador   # os dois lados no Chrome
+npm run test:navegador
 ```
 
-O GitHub Actions roda lint, tipos, testes e build a cada push.
+O GitHub Actions roda tudo a cada push.
 
 ## Licença
 
