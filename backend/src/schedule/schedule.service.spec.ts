@@ -16,8 +16,8 @@ describe('ScheduleService', () => {
           provide: PrismaService,
           useValue: {
             $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
-            $queryRaw: jest.fn(),
-            schedule: {
+            $queryRaw: jest.fn().mockResolvedValue([{ id: '1' }]),
+            horario: {
               findFirst: jest.fn(),
               create: jest.fn(),
               findMany: jest.fn(),
@@ -55,20 +55,18 @@ describe('ScheduleService', () => {
         status: 'AGENDADO',
       };
 
-      jest.spyOn(prisma.schedule, 'findFirst').mockResolvedValue(null);
-      jest.spyOn(prisma.schedule, 'create').mockResolvedValue(createdSchedule);
+      jest.spyOn(prisma.horario, 'findFirst').mockResolvedValue(null);
+      jest.spyOn(prisma.horario, 'create').mockResolvedValue(createdSchedule);
 
       const result = await service.createSchedule(userId, dto);
 
-      expect(prisma.schedule.findFirst).toHaveBeenCalled();
-      expect(prisma.schedule.create).toHaveBeenCalledWith({
-        data: {
-          date: new Date(dto.date),
-          startTime: dto.startTime,
-          endTime: dto.endTime,
-          clientName: dto.clientName,
+      expect(prisma.horario.findFirst).toHaveBeenCalled();
+      expect(prisma.horario.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          inicio: new Date('2030-01-01T13:00:00Z'),
+          fim: new Date('2030-01-01T14:00:00Z'),
           userId,
-        },
+        }),
       });
       expect(result).toEqual(createdSchedule);
     });
@@ -92,7 +90,7 @@ describe('ScheduleService', () => {
       };
 
       jest
-        .spyOn(prisma.schedule, 'findFirst')
+        .spyOn(prisma.horario, 'findFirst')
         .mockResolvedValue(conflictingSchedule);
 
       await expect(service.createSchedule(userId, dto)).rejects.toThrow(
@@ -116,11 +114,11 @@ describe('ScheduleService', () => {
         },
       ];
 
-      jest.spyOn(prisma.schedule, 'findMany').mockResolvedValue(schedules);
+      jest.spyOn(prisma.horario, 'findMany').mockResolvedValue(schedules);
 
       const result = await service.getSchedules(userId);
 
-      expect(prisma.schedule.findMany).toHaveBeenCalledWith({
+      expect(prisma.horario.findMany).toHaveBeenCalledWith({
         where: { userId },
         orderBy: { date: 'asc' },
       });
@@ -143,15 +141,15 @@ describe('ScheduleService', () => {
       };
       const updatedSchedule = { ...schedule, status: 'CANCELADO' };
 
-      jest.spyOn(prisma.schedule, 'findFirst').mockResolvedValue(schedule);
-      jest.spyOn(prisma.schedule, 'update').mockResolvedValue(updatedSchedule);
+      jest.spyOn(prisma.horario, 'findFirst').mockResolvedValue(schedule);
+      jest.spyOn(prisma.horario, 'update').mockResolvedValue(updatedSchedule);
 
       const result = await service.cancelSchedule(userId, scheduleId);
 
-      expect(prisma.schedule.findFirst).toHaveBeenCalledWith({
+      expect(prisma.horario.findFirst).toHaveBeenCalledWith({
         where: { id: scheduleId, userId },
       });
-      expect(prisma.schedule.update).toHaveBeenCalledWith({
+      expect(prisma.horario.update).toHaveBeenCalledWith({
         where: { id: scheduleId },
         data: { status: 'CANCELADO' },
       });
@@ -162,7 +160,7 @@ describe('ScheduleService', () => {
       const userId = '1';
       const scheduleId = '1';
 
-      jest.spyOn(prisma.schedule, 'findFirst').mockResolvedValue(null);
+      jest.spyOn(prisma.horario, 'findFirst').mockResolvedValue(null);
 
       await expect(service.cancelSchedule(userId, scheduleId)).rejects.toThrow(
         BadRequestException,

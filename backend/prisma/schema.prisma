@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,27 +7,148 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id             String     @id @default(cuid())
-  name           String
-  email          String     @unique
-  password       String
-  whatsappNumber String?    @unique
-  createdAt      DateTime   @default(now())
-  schedules      Schedule[]
+/// Horas em timestamptz. Dias em DATE. Hora do dia em minutos desde a meia-noite.
+/// Dinheiro em centavos: preço nulo é "sem preço", diferente de zero.
+
+enum StatusHorario {
+  AGENDADO
+  /// Estava em um período bloqueado e ainda não tem novo horário
+  SUSPENSO
+  /// Vaga guardada por um prazo para quem vai ser remarcado
+  RESERVADO
+  CANCELADO
+  FALTOU
 }
 
-model Schedule {
-  id         String   @id @default(cuid())
-  date       DateTime
-  startTime  String
-  endTime    String
-  clientName String
+enum Origem {
+  CLIENTE
+  PROFISSIONAL
+}
+
+enum Autor {
+  PROFISSIONAL
+  CLIENTE
+  SISTEMA
+}
+
+model User {
+  id             String       @id @default(cuid())
+  name           String
+  email          String       @unique
+  password       String
+  whatsappNumber String?      @unique
+  atendeFeriado  Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  clientes       Cliente[]
+  servicos       Servico[]
+  expedientes    Expediente[]
+  bloqueios      Bloqueio[]
+  horarios       Horario[]
+}
+
+model Cliente {
+  id          String    @id @default(cuid())
+  userId      String
+  nome        String
+  /// Só dígitos, com 55. Pode repetir: famílias dividem número
+  telefone    String?
+  arquivadoEm DateTime? @db.Timestamptz(3)
+  criadoEm    DateTime  @default(now()) @db.Timestamptz(3)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  horarios    Horario[]
+
+  @@index([userId, nome])
+}
+
+model Servico {
+  id            String    @id @default(cuid())
+  userId        String
+  nome          String
+  duracaoMin    Int
+  precoCentavos Int?
+  arquivadoEm   DateTime? @db.Timestamptz(3)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  horarios      Horario[]
+
+  @@index([userId])
+}
+
+/// As linhas com o mesmo valeDesde formam um expediente inteiro.
+/// Vale para um dia a versão mais recente com valeDesde <= dia. Dia sem linha é folga.
+model Expediente {
+  id        String   @id @default(cuid())
+  userId    String
+  valeDesde DateTime @db.Date
+  /// 0 domingo a 6 sábado. Nulo marca uma versão sem nenhum dia de trabalho
+  diaSemana Int?
+  deMin     Int?
+  ateMin    Int?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, valeDesde])
+}
+
+model Bloqueio {
+  id       String   @id @default(cuid())
+  userId   String
+  inicio   DateTime @db.Timestamptz(3)
+  fim      DateTime @db.Timestamptz(3)
+  motivo   String?
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, inicio])
+}
+
+/// A tabela guarda o nome antigo. Duas restrições ficam só no SQL da migração,
+/// porque o Prisma não as descreve: Schedule_sem_cruzar e Schedule_fim_depois.
+model Horario {
+  id             String        @id @default(cuid())
+  userId         String
+  clienteId      String
+  servicoId      String
+  inicio         DateTime      @db.Timestamptz(3)
+  fim            DateTime      @db.Timestamptz(3)
+  status         StatusHorario @default(AGENDADO)
+  /// Copiado do serviço ao marcar: mudar o preço não muda o passado
+  precoCentavos  Int?
+  canceladoEm    DateTime?     @db.Timestamptz(3)
+  /// Nulo nos cancelamentos de antes desta coluna
+  canceladoPor   Origem?
+  /// Já cruzava com outro quando a restrição foi criada
+  conflitoAntigo Boolean       @default(false)
+
+  // Colunas antigas. Saem junto com o bot
+  date       DateTime?
+  startTime  String?
+  endTime    String?
+  clientName String?
   service    String?
-  duration   Int?     
-  status     String   @default("AGENDADO")
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  duration   Int?
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // NoAction e não Restrict: apagar a conta apaga os dois na mesma instrução
+  cliente   Cliente     @relation(fields: [clienteId], references: [id], onDelete: NoAction)
+  servico   Servico     @relation(fields: [servicoId], references: [id], onDelete: NoAction)
+  historico Historico[]
+
+  @@index([userId, inicio])
+  @@index([clienteId, inicio])
+  @@map("Schedule")
+}
+
+model Historico {
+  id        String   @id @default(cuid())
+  horarioId String
+  em        DateTime @default(now()) @db.Timestamptz(3)
+  autor     Autor
+  /// CRIADO, MOVIDO, CANCELADO, FALTOU, FALTA_DESFEITA, SUSPENSO, IMPORTADO
+  acao      String
+  de        Json?
+  para      Json?
+  horario   Horario  @relation(fields: [horarioId], references: [id], onDelete: Cascade)
+
+  @@index([horarioId, em])
 }
 
 model BotSession {

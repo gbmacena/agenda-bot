@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { agoraNoBrasil, diaISO, meiaNoiteUTC } from '../common/datas';
+import { agoraNoBrasil, diaISO, instante, noBrasil } from '../common/datas';
 import { marcarHorario } from '../schedule/marcar-horario';
 import { IScheduleService } from './types';
 
@@ -27,10 +27,9 @@ export class ScheduleService implements IScheduleService {
         userId: user.id,
         clientName: data.clientName,
         service: data.service,
-        date: meiaNoiteUTC(diaISO(data.date)),
+        dia: diaISO(data.date),
         startTime: data.time,
         endTime: this.addDuration(data.time, data.duration),
-        duration: data.duration,
       });
       if (!schedule) {
         return { success: false, error: 'SCHEDULE_CONFLICT' };
@@ -60,26 +59,28 @@ export class ScheduleService implements IScheduleService {
         return [];
       }
 
-      const schedules = await this.prisma.schedule.findMany({
+      const schedules = await this.prisma.horario.findMany({
         where: {
           userId: user.id,
           status: 'AGENDADO',
-          date: {
-            gte: meiaNoiteUTC(agoraNoBrasil().dia),
-          },
+          inicio: { gte: instante(agoraNoBrasil().dia, 0) },
         },
-        orderBy: [{ date: 'asc' }, { startTime: 'asc' }],
+        include: { cliente: true, servico: true },
+        orderBy: { inicio: 'asc' },
         take: 10,
       });
 
-      return schedules.map((schedule) => ({
-        id: schedule.id,
-        clientName: schedule.clientName,
-        service: schedule.service || 'Serviço não especificado',
-        date: schedule.date.toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-        time: schedule.startTime,
-        duration: schedule.duration || 0,
-      }));
+      return schedules.map(({ id, inicio, fim, cliente, servico }) => {
+        const { dia, hora } = noBrasil(inicio);
+        return {
+          id,
+          clientName: cliente.nome,
+          service: servico.nome,
+          date: dia.split('-').reverse().join('/'),
+          time: hora,
+          duration: (fim.getTime() - inicio.getTime()) / 60_000,
+        };
+      });
     } catch (error) {
       console.error('Erro ao buscar agendamentos:', error);
       return [];
@@ -97,14 +98,12 @@ export class ScheduleService implements IScheduleService {
         return { success: false, error: 'USER_NOT_FOUND' };
       }
 
-      const schedule = await this.prisma.schedule.findFirst({
+      const schedule = await this.prisma.horario.findFirst({
         where: {
           id: scheduleId,
           userId: user.id,
           status: 'AGENDADO',
-          date: {
-            gte: meiaNoiteUTC(agoraNoBrasil().dia),
-          },
+          inicio: { gte: instante(agoraNoBrasil().dia, 0) },
         },
       });
 
@@ -112,7 +111,7 @@ export class ScheduleService implements IScheduleService {
         return { success: false, error: 'SCHEDULE_NOT_FOUND' };
       }
 
-      await this.prisma.schedule.update({
+      await this.prisma.horario.update({
         where: { id: scheduleId },
         data: { status: 'CANCELADO' },
       });
