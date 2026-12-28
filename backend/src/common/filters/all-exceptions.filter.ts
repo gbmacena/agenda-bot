@@ -7,10 +7,13 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Response } from 'express';
+import { Conflito } from '../conflito';
 
 interface ErrorResponse {
   code: number;
   message?: string;
+  motivo?: string;
+  dados?: unknown;
   details?: unknown[];
 }
 
@@ -67,6 +70,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       errorObj.details = message;
     } else {
       errorObj.message = message as string;
+    }
+
+    if (exception instanceof Conflito) {
+      errorObj.motivo = exception.motivo;
+      errorObj.dados = exception.dados;
     }
 
     const responseBody = {

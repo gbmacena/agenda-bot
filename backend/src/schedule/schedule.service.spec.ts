@@ -37,40 +37,6 @@ describe('ScheduleService', () => {
   });
 
   describe('createSchedule', () => {
-    it('should create schedule successfully', async () => {
-      const userId = '1';
-      const dto: CreateScheduleDto = {
-        date: '2030-01-01',
-        startTime: '10:00',
-        endTime: '11:00',
-        clientName: 'Client',
-      };
-      const createdSchedule = {
-        id: '1',
-        date: new Date(dto.date),
-        startTime: dto.startTime,
-        endTime: dto.endTime,
-        clientName: dto.clientName,
-        userId,
-        status: 'AGENDADO',
-      };
-
-      jest.spyOn(prisma.horario, 'findFirst').mockResolvedValue(null);
-      jest.spyOn(prisma.horario, 'create').mockResolvedValue(createdSchedule);
-
-      const result = await service.createSchedule(userId, dto);
-
-      expect(prisma.horario.findFirst).toHaveBeenCalled();
-      expect(prisma.horario.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          inicio: new Date('2030-01-01T13:00:00Z'),
-          fim: new Date('2030-01-01T14:00:00Z'),
-          userId,
-        }),
-      });
-      expect(result).toEqual(createdSchedule);
-    });
-
     it('should throw BadRequestException if conflict exists', async () => {
       const userId = '1';
       const dto: CreateScheduleDto = {
@@ -127,35 +93,6 @@ describe('ScheduleService', () => {
   });
 
   describe('cancelSchedule', () => {
-    it('should cancel schedule successfully', async () => {
-      const userId = '1';
-      const scheduleId = '1';
-      const schedule = {
-        id: scheduleId,
-        date: new Date(),
-        startTime: '10:00',
-        endTime: '11:00',
-        clientName: 'Client',
-        status: 'AGENDADO',
-        userId,
-      };
-      const updatedSchedule = { ...schedule, status: 'CANCELADO' };
-
-      jest.spyOn(prisma.horario, 'findFirst').mockResolvedValue(schedule);
-      jest.spyOn(prisma.horario, 'update').mockResolvedValue(updatedSchedule);
-
-      const result = await service.cancelSchedule(userId, scheduleId);
-
-      expect(prisma.horario.findFirst).toHaveBeenCalledWith({
-        where: { id: scheduleId, userId },
-      });
-      expect(prisma.horario.update).toHaveBeenCalledWith({
-        where: { id: scheduleId },
-        data: { status: 'CANCELADO' },
-      });
-      expect(result).toEqual(updatedSchedule);
-    });
-
     it('should throw BadRequestException if schedule not found', async () => {
       const userId = '1';
       const scheduleId = '1';

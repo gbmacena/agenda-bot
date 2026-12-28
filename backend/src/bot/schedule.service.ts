@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { agoraNoBrasil, diaISO, instante, noBrasil } from '../common/datas';
-import { marcarHorario } from '../schedule/marcar-horario';
+import { cancelarHorario, marcarHorario } from '../schedule/marcar-horario';
 import { IScheduleService } from './types';
 
 @Injectable()
@@ -98,23 +98,10 @@ export class ScheduleService implements IScheduleService {
         return { success: false, error: 'USER_NOT_FOUND' };
       }
 
-      const schedule = await this.prisma.horario.findFirst({
-        where: {
-          id: scheduleId,
-          userId: user.id,
-          status: 'AGENDADO',
-          inicio: { gte: instante(agoraNoBrasil().dia, 0) },
-        },
-      });
-
+      const schedule = await cancelarHorario(this.prisma, user.id, scheduleId);
       if (!schedule) {
         return { success: false, error: 'SCHEDULE_NOT_FOUND' };
       }
-
-      await this.prisma.horario.update({
-        where: { id: scheduleId },
-        data: { status: 'CANCELADO' },
-      });
 
       return { success: true };
     } catch (error) {

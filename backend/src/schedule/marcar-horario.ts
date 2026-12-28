@@ -1,5 +1,11 @@
-import type { Horario, Prisma } from '@prisma/client';
+import type { Horario } from '@prisma/client';
 import { emMinutos, instante } from '../common/datas';
+import {
+  comAgendaTravada,
+  quemOcupa,
+  type Transacao,
+} from '../horarios/agenda-travada';
+import { registrar } from '../horarios/historico';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface Pedido {
@@ -11,33 +17,19 @@ interface Pedido {
   service: string;
 }
 
-/**
- * Confere e grava na mesma transação, com a linha do dono travada. Dois pedidos
- * juntos para a mesma agenda entram um de cada vez, e o segundo vê o primeiro.
- * Devolve null se o horário já está ocupado.
- */
+/** Marca pelo nome do cliente e do serviço. Devolve null se já está ocupado. */
 export function marcarHorario(
   prisma: PrismaService,
   { dia, ...pedido }: Pedido,
 ): Promise<Horario | null> {
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${pedido.userId} FOR UPDATE`;
-
+  return comAgendaTravada(prisma, pedido.userId, async (tx) => {
     const inicio = instante(dia, emMinutos(pedido.startTime));
     const fim = instante(dia, emMinutos(pedido.endTime));
-    const ocupado = await tx.horario.findFirst({
-      where: {
-        userId: pedido.userId,
-        status: { in: ['AGENDADO', 'SUSPENSO', 'RESERVADO'] },
-        inicio: { lt: fim },
-        fim: { gt: inicio },
-      },
-    });
-    if (ocupado) return null;
+    if (await quemOcupa(tx, pedido.userId, inicio, fim)) return null;
 
     const duration = emMinutos(pedido.endTime) - emMinutos(pedido.startTime);
     const { clienteId, servicoId } = await peloNome(tx, pedido, duration);
-    return tx.horario.create({
+    const horario = await tx.horario.create({
       data: {
         ...pedido,
         clienteId,
@@ -48,12 +40,21 @@ export function marcarHorario(
         duration,
       },
     });
+    await registrar(
+      tx,
+      horario.id,
+      'PROFISSIONAL',
+      'CRIADO',
+      undefined,
+      horario,
+    );
+    return horario;
   });
 }
 
 /** O bot só conhece nomes: usa o cadastro que tiver o mesmo, ou cria um. */
 async function peloNome(
-  tx: Prisma.TransactionClient,
+  tx: Transacao,
   {
     userId,
     clientName,
@@ -76,4 +77,28 @@ async function peloNome(
     servico ??
     (await tx.servico.create({ data: { userId, nome: service, duracaoMin } }));
   return { clienteId, servicoId };
+}
+
+/** Devolve null se não há horário marcado com este id, ou se ele já passou. */
+export function cancelarHorario(
+  prisma: PrismaService,
+  userId: string,
+  id: string,
+): Promise<Horario | null> {
+  return comAgendaTravada(prisma, userId, async (tx, agora) => {
+    const horario = await tx.horario.findFirst({
+      where: { id, userId, status: 'AGENDADO', inicio: { gt: agora } },
+    });
+    if (!horario) return null;
+    await registrar(tx, id, 'PROFISSIONAL', 'CANCELADO', horario);
+    return tx.horario.update({
+      where: { id },
+      data: {
+        status: 'CANCELADO',
+        canceladoEm: agora,
+        canceladoPor: 'PROFISSIONAL',
+        conflitoAntigo: false,
+      },
+    });
+  });
 }

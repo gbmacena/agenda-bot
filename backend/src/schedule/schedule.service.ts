@@ -2,7 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { jaPassou } from '../common/datas';
 import { CreateScheduleDto } from './dto/create-schedule.dto';
-import { marcarHorario } from './marcar-horario';
+import { cancelarHorario, marcarHorario } from './marcar-horario';
 
 @Injectable()
 export class ScheduleService {
@@ -46,15 +46,10 @@ export class ScheduleService {
   }
 
   async cancelSchedule(userId: string, scheduleId: string) {
-    const schedule = await this.prisma.horario.findFirst({
-      where: { id: scheduleId, userId },
-    });
+    const schedule = await cancelarHorario(this.prisma, userId, scheduleId);
     if (!schedule) {
       throw new BadRequestException('Agendamento não encontrado');
     }
-    return this.prisma.horario.update({
-      where: { id: scheduleId },
-      data: { status: 'CANCELADO' },
-    });
+    return schedule;
   }
 }

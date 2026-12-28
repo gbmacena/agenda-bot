@@ -1,4 +1,5 @@
 import { ArgumentsHost, BadRequestException, Logger } from '@nestjs/common';
+import { ocupado } from '../conflito';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 
 describe('AllExceptionsFilter', () => {
@@ -41,5 +42,21 @@ describe('AllExceptionsFilter', () => {
       }),
     );
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it('leva o motivo e os dados do conflito', () => {
+    const { status, json } = responder(ocupado({ opcoes: [] }));
+
+    expect(status).toHaveBeenCalledWith(409);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        error: {
+          code: 409,
+          motivo: 'OCUPADO',
+          message: 'Esse horário acabou de ser ocupado.',
+          dados: { opcoes: [] },
+        },
+      }),
+    );
   });
 });
