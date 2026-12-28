@@ -35,7 +35,7 @@ export function Topo() {
 
   return (
     <header className="painel-topo">
-      <Link href="/" aria-label="AgendaBot, página inicial">
+      <Link href="/" aria-label="Cabe Aí, página inicial">
         <Logo />
       </Link>
       <nav className="painel-menu" aria-label="Telas">

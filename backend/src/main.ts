@@ -11,7 +11,7 @@ async function bootstrap() {
   configurarApp(app, ambiente);
 
   const config = new DocumentBuilder()
-    .setTitle('AgendaBot')
+    .setTitle('Cabe Aí')
     .setDescription(
       'Agenda que resolve o horário: cadastros, horários e sugestões.',
     )

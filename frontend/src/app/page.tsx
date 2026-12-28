@@ -28,7 +28,7 @@ export default function Home() {
     <div className="inicial">
       <section className="abertura">
         <header className="abertura-topo">
-          <Link href="/" aria-label="AgendaBot, página inicial">
+          <Link href="/" aria-label="Cabe Aí, página inicial">
             <Logo />
           </Link>
           <Link href="/auth/login" className="ligacao">

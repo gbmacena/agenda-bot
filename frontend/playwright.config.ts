@@ -6,7 +6,7 @@ const { TEST_DATABASE_URL, PORTA_API = "3100", PORTA_SITE = "3101" } =
 // Os testes gravam: nunca no banco do .env
 if (!TEST_DATABASE_URL || !new URL(TEST_DATABASE_URL).pathname.includes("test"))
   throw new Error(
-    "Defina TEST_DATABASE_URL com um banco só de testes, como postgresql://usuario:senha@localhost:5432/agendabot_testes",
+    "Defina TEST_DATABASE_URL com um banco só de testes, como postgresql://usuario:senha@localhost:5432/cabeai_testes",
   );
 
 const site = `http://localhost:${PORTA_SITE}`;

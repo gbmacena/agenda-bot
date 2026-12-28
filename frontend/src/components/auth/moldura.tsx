@@ -28,7 +28,7 @@ export function Moldura({
   return (
     <main className="acesso">
       <header className="acesso-topo">
-        <Link href="/" aria-label="AgendaBot, página inicial">
+        <Link href="/" aria-label="Cabe Aí, página inicial">
           <Logo />
         </Link>
       </header>

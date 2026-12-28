@@ -8,7 +8,7 @@ module.exports = function prepararBanco() {
   const url = process.env.TEST_DATABASE_URL;
   if (!url || !new URL(url).pathname.includes('test')) {
     throw new Error(
-      'Defina TEST_DATABASE_URL com um banco só de testes, como postgresql://usuario:senha@localhost:5432/agendabot_testes',
+      'Defina TEST_DATABASE_URL com um banco só de testes, como postgresql://usuario:senha@localhost:5432/cabeai_testes',
     );
   }
   process.env.DATABASE_URL = url;

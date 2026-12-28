@@ -9,7 +9,7 @@ export default function NotFound() {
   return (
     <main className="perdida">
       <header>
-        <Link href="/" aria-label="AgendaBot, página inicial">
+        <Link href="/" aria-label="Cabe Aí, página inicial">
           <Logo />
         </Link>
       </header>
