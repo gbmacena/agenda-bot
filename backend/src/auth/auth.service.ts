@@ -27,10 +27,12 @@ export class AuthService {
       throw new ConflictException('Email já cadastrado');
     }
 
-    const existingWhatsapp = await this.prisma.user.findUnique({
-      where: { whatsappNumber: dto.whatsappNumber },
-    });
-    if (existingWhatsapp) {
+    if (
+      dto.whatsappNumber &&
+      (await this.prisma.user.findUnique({
+        where: { whatsappNumber: dto.whatsappNumber },
+      }))
+    ) {
       throw new ConflictException('Número do WhatsApp já cadastrado');
     }
 

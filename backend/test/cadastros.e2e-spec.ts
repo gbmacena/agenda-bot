@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { agoraNoBrasil, somarDias } from '../src/common/datas';
 import { subirApi, type Api, type Sessao } from './apoio/api';
@@ -292,6 +293,27 @@ describe('cadastros', () => {
         whatsappNumber: numero,
       });
       expect(mudar.status).toBe(409);
+    });
+
+    it('o WhatsApp pode ficar sem, mas não pela metade', async () => {
+      const semNumero = (email: string, whatsappNumber?: string | null) => ({
+        ...nova('0'),
+        email: `${email}-${randomUUID()}@exemplo.com`,
+        whatsappNumber,
+      });
+      // Duas contas: sem número não é número repetido
+      for (const [email, vazio] of [
+        ['falta', undefined],
+        ['nulo', null],
+        ['vazio', ''],
+      ] as const) {
+        const { status, body } = await cadastrar(semNumero(email, vazio));
+        expect(status).toBe(201);
+        expect(body.data.whatsappNumber).toBeNull();
+      }
+      const { status, body } = await cadastrar(semNumero('meio', '55119'));
+      expect(status).toBe(400);
+      expect(body.error.details[0].field).toBe('whatsappNumber');
     });
 
     it('muda só o que veio', async () => {

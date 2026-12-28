@@ -4,7 +4,7 @@ import { CriarConta } from "@/components/auth/criar-conta";
 export const metadata: Metadata = {
   title: "Criar conta",
   description:
-    "Cadastre o número do seu WhatsApp e marque horários conversando com o bot.",
+    "Crie a conta, cadastre seus serviços e marque o primeiro horário.",
 };
 
 export default function RegisterPage() {

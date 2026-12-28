@@ -19,7 +19,8 @@ export interface RegisterData {
   name: string;
   email: string;
   password: string;
-  whatsappNumber: string;
+  /** Aparece no link do cliente. Pode ficar sem. */
+  whatsappNumber: string | null;
 }
 
 export interface LoginData {

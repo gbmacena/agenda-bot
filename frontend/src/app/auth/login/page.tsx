@@ -4,20 +4,23 @@ import { Moldura } from "@/components/auth/moldura";
 
 export const metadata: Metadata = {
   title: "Entrar",
-  description: "Entre para ver no painel os horários marcados pelo WhatsApp.",
+  description: "Entre para ver e marcar os seus horários.",
 };
 
 export default function LoginPage() {
   return (
     <Moldura
       conversa={[
-        { de: "bot", fala: "Digite 1 para confirmar ou 2 para cancelar:" },
-        { de: "voce", fala: "1" },
-        { de: "bot", fala: "Agendamento criado com sucesso!", resumo: true },
+        {
+          de: "voce",
+          fala: "Oi, Paula! Separei sexta, 15/01, às 14:30 para você.",
+          resumo: true,
+        },
+        { de: "cliente", fala: "Confirmei pelo link. Até sexta!" },
       ]}
       titulo="Entrar"
-      apoio="Seus horários estão no painel."
-      recado={<p>Marcou na conversa, apareceu na agenda.</p>}
+      apoio="Sua agenda está no painel."
+      recado={<p>O cliente confirmou, a agenda já sabe.</p>}
     >
       <Entrar />
     </Moldura>

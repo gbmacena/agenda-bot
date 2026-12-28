@@ -11,9 +11,9 @@ const redonda = M_PLUS_Rounded_1c({
   weight: ["500", "700", "800", "900"],
 });
 
-const titulo = "AgendaBot: marque seus horários pelo WhatsApp";
+const titulo = "AgendaBot: a agenda que acha outro horário para cada cliente";
 const descricao =
-  "Mande uma mensagem no WhatsApp, responda cinco perguntas e o horário entra na sua agenda.";
+  "Agenda para quem trabalha com hora marcada. Ela sugere o melhor horário, remarca o dia em que você não atende e deixa a mensagem pronta.";
 
 const endereco = process.env.NEXT_PUBLIC_SITE_URL;
 
