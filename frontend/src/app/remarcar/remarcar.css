@@ -38,6 +38,10 @@
   text-wrap: pretty;
 }
 
+.convite h1:focus {
+  outline: none;
+}
+
 .convite .aviso h1 {
   padding-bottom: 0.4rem;
 }

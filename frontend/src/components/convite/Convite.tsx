@@ -45,6 +45,8 @@ export function Convite({ token }: { token: string }) {
     setDados,
   } = useDados(useCallback(() => apiClient.getConvite(token), [token]));
 
+  const [respondeu, setRespondeu] = useState(false);
+
   return (
     <div className="convite">
       <header>
@@ -57,7 +59,11 @@ export function Convite({ token }: { token: string }) {
             key={convite.estado}
             token={token}
             convite={convite}
-            onConvite={setDados}
+            respondeu={respondeu}
+            onConvite={(novo) => {
+              setRespondeu(true);
+              setDados(novo);
+            }}
             onReler={recarregar}
           />
         ) : !erro ? (
@@ -89,11 +95,19 @@ export function Convite({ token }: { token: string }) {
 interface RespostaProps {
   token: string;
   convite: ConviteAberto;
+  /** Já tocou em alguma resposta nesta visita. */
+  respondeu: boolean;
   onConvite: (convite: ConviteAberto) => void;
   onReler: () => void;
 }
 
-function Resposta({ token, convite: c, onConvite, onReler }: RespostaProps) {
+function Resposta({
+  token,
+  convite: c,
+  respondeu,
+  onConvite,
+  onReler,
+}: RespostaProps) {
   const [tocada, setTocada] = useState<LugarDoConvite | null>(null);
   const [enviando, setEnviando] = useState<"aceite" | "recusa" | null>(null);
   const [falha, setFalha] = useState("");
@@ -112,7 +126,7 @@ function Resposta({ token, convite: c, onConvite, onReler }: RespostaProps) {
   if (c.estado === "ACEITA")
     return (
       <>
-        <h1 role="status">Confirmado</h1>
+        <Titulo focar={respondeu}>Confirmado</Titulo>
         <Vaga lugar={c.lugar!} convite={c} />
         <p>
           {c.whatsapp
@@ -125,7 +139,7 @@ function Resposta({ token, convite: c, onConvite, onReler }: RespostaProps) {
   if (c.estado !== "AGUARDANDO")
     return (
       <>
-        <h1 role="status">{FIM[c.estado].titulo}</h1>
+        <Titulo focar={respondeu}>{FIM[c.estado].titulo}</Titulo>
         <p>{FIM[c.estado].texto(c.quem)}</p>
         {conversar}
       </>
@@ -225,7 +239,21 @@ function Resposta({ token, convite: c, onConvite, onReler }: RespostaProps) {
   );
 }
 
-function Vaga({ lugar, convite: c }: { lugar: LugarDoConvite; convite: ConviteAberto }) {
+/** O botão tocado some com a resposta: o foco vai para o resultado. */
+function Titulo({ focar, children }: { focar: boolean; children: string }) {
+  return (
+    <h1 tabIndex={-1} ref={(h1) => (focar ? h1?.focus() : undefined)}>
+      {children}
+    </h1>
+  );
+}
+
+interface VagaProps {
+  lugar: LugarDoConvite;
+  convite: ConviteAberto;
+}
+
+function Vaga({ lugar, convite: c }: VagaProps) {
   return (
     <div className="convite-vaga" aria-live="polite">
       <p>{diaComSemana(lugar.dia)}</p>
