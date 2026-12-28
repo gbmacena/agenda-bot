@@ -1,3 +1,4 @@
+import './carregar-env';
 import { PrismaClient, type Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import {
