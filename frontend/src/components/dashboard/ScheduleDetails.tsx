@@ -161,7 +161,7 @@ export function ScheduleDetails({
                     fazer(
                       () =>
                         s.serie && todas
-                          ? apiClient.encerrarSerie(s.serie.id, s.serie.dia, quem)
+                          ? apiClient.encerrarSerie(s.serie.id, quem, s.id)
                           : apiClient.desmarcar(s.id, quem),
                       s.serie && todas
                         ? `${s.cliente.nome} não repete mais.`

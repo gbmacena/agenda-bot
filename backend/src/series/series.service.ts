@@ -14,10 +14,11 @@ import {
   somarDias,
   type Dia,
 } from '../common/datas';
+import { diaFalado } from '../common/texto';
 import { dentroDoExpediente, faixasDoDia } from '../expediente/expediente';
 import { comAgendaTravada, type Transacao } from '../horarios/agenda-travada';
 import { registrar } from '../horarios/historico';
-import { conferirLugar, periodo } from '../horarios/regras';
+import { conferirLugar, lugarDe, periodo } from '../horarios/regras';
 import { carregarAgenda } from '../motor/carregar-agenda';
 import { opcoesDoDia } from '../motor/opcoes';
 import { PrismaService } from '../prisma/prisma.service';
@@ -189,9 +190,9 @@ export class SeriesService {
   }
 
   /**
-   * "Todas as próximas". A repetição antiga termina na véspera e uma nova
-   * continua dela. O que alguém já mexeu à mão fica, e a semana dele não ganha
-   * outro horário.
+   * "Esta e todas as próximas". A repetição antiga termina antes do horário
+   * clicado e uma nova começa nele. O que alguém já mexeu à mão fica, e a semana
+   * dele não ganha outro horário.
    */
   mudar(
     userId: string,
@@ -200,12 +201,13 @@ export class SeriesService {
   ): Promise<SerieMudadaSaida> {
     return comAgendaTravada(this.prisma, userId, async (tx, agora) => {
       const antiga = await achar(tx, userId, id);
-      const { primeira, ficam } = await cortar(
+      const { alvo, ficam, anterior, ate } = await cortar(
         tx,
         antiga,
-        dto.aPartirDe,
+        dto.horarioId,
         agora,
       );
+      const atual = lugarDe(alvo!);
 
       const servico =
         dto.servicoId !== undefined && dto.servicoId !== antiga.servicoId
@@ -214,16 +216,21 @@ export class SeriesService {
       if (servico === null) {
         throw new NotFoundException('Serviço não encontrado');
       }
-      const antes = regraDe(antiga);
+      const primeiroDia = dto.dia ?? atual.dia;
       const regra: Regra = {
-        primeiroDia: dto.dia ?? primeira,
-        inicioMin:
-          dto.hora === undefined ? antes.inicioMin : emMinutos(dto.hora),
-        duracaoMin: dto.duracaoMin ?? servico?.duracaoMin ?? antes.duracaoMin,
-        intervaloSemanas: dto.intervaloSemanas ?? antes.intervaloSemanas,
-        ate: antes.ate,
+        primeiroDia,
+        inicioMin: dto.hora === undefined ? atual.min : emMinutos(dto.hora),
+        duracaoMin: dto.duracaoMin ?? servico?.duracaoMin ?? antiga.duracaoMin,
+        intervaloSemanas: dto.intervaloSemanas ?? antiga.intervaloSemanas,
+        // O último dia não deixa de fora o próprio horário clicado
+        ate: ate !== null && ate < primeiroDia ? primeiroDia : ate,
       };
       conferirRegra(regra, agora);
+      if (anterior && regra.primeiroDia <= anterior) {
+        throw new BadRequestException(
+          `Escolha um dia depois de ${diaFalado(anterior)}: essa data vem antes e continua marcada.`,
+        );
+      }
 
       const nova = await tx.serie.create({
         data: {
@@ -235,33 +242,31 @@ export class SeriesService {
           inicioMin: regra.inicioMin,
           duracaoMin: regra.duracaoMin,
           intervaloSemanas: regra.intervaloSemanas,
-          ate: antiga.ate,
+          ate: regra.ate && meiaNoiteUTC(regra.ate),
           geradaAte: meiaNoiteUTC(somarDias(noBrasil(agora).dia, HORIZONTE)),
           origemId: antiga.id,
         },
       });
       const semanas = new Set(ficam.map((h) => segundaDe(lerDia(h.serieDia!))));
       const dias = diasAte(regra, agora).filter(
-        (dia) => !semanas.has(segundaDe(dia)),
+        (dia) => dia === primeiroDia || !semanas.has(segundaDe(dia)),
       );
       // A primeira é a que a pessoa está vendo: se não couber, nada muda
-      if (dias[0] === regra.primeiroDia) {
-        const cliente = await tx.cliente.findUniqueOrThrow({
-          where: { id: antiga.clienteId },
-        });
-        await conferirLugar(
-          tx,
-          userId,
-          {
-            dia: regra.primeiroDia,
-            min: regra.inicioMin,
-            duracao: regra.duracaoMin,
-          },
-          agora,
-          { mesmoAssim: dto.mesmoAssim, cliente },
-        );
-      }
-      await gerar(tx, nova, dias, agora, 'PROFISSIONAL', regra.primeiroDia);
+      const cliente = await tx.cliente.findUniqueOrThrow({
+        where: { id: antiga.clienteId },
+      });
+      await conferirLugar(
+        tx,
+        userId,
+        {
+          dia: primeiroDia,
+          min: regra.inicioMin,
+          duracao: regra.duracaoMin,
+        },
+        agora,
+        { mesmoAssim: dto.mesmoAssim, cliente },
+      );
+      await gerar(tx, nova, dias, agora, 'PROFISSIONAL', primeiroDia);
       return {
         ...mostrarSerie(await reler(tx, nova.id, agora)),
         mantidos: diasMantidos(ficam),
@@ -269,15 +274,15 @@ export class SeriesService {
     });
   }
 
-  /** Só a primeira data conta como desmarcada. As outras deixam de existir. */
+  /** Só o horário clicado conta como desmarcado. As outras deixam de existir. */
   encerrar(
     userId: string,
     id: string,
-    { aPartirDe, quem }: EncerrarSerieDto,
+    { horarioId, quem }: EncerrarSerieDto,
   ): Promise<SerieMudadaSaida> {
     return comAgendaTravada(this.prisma, userId, async (tx, agora) => {
       const serie = await achar(tx, userId, id);
-      const { ficam } = await cortar(tx, serie, aPartirDe, agora, {
+      const { ficam } = await cortar(tx, serie, horarioId, agora, {
         desmarcar: quem,
       });
       return {
@@ -316,74 +321,114 @@ async function achar(tx: Transacao, userId: string, id: string) {
   return serie;
 }
 
+/** A repetição e as que nasceram dela, em "todas as próximas". */
+async function comContinuacoes(tx: Transacao, serie: Serie) {
+  const cadeia = [serie];
+  for (const { id } of cadeia) {
+    cadeia.push(...(await tx.serie.findMany({ where: { origemId: id } })));
+  }
+  return cadeia;
+}
+
 /**
- * Termina a repetição antes da primeira data pedida. Apaga as datas geradas em
- * que ninguém tocou e devolve as que ficam: mexidas à mão ou à espera de novo
- * horário. O passado nunca muda.
+ * Tira o horário clicado e termina a repetição antes do que vem depois dele. Vale
+ * o lugar em que ele está agora, e não o que a regra previa. Apaga as datas
+ * geradas em que ninguém tocou e devolve as que ficam: mexidas à mão ou à espera
+ * de novo horário. O passado nunca muda.
  */
 async function cortar(
   tx: Transacao,
   serie: Serie,
-  aPartirDe: Dia,
+  horarioId: string | undefined,
   agora: Date,
   { desmarcar }: { desmarcar?: Origem } = {},
 ) {
-  const regra = regraDe(serie);
-  const hoje = noBrasil(agora).dia;
-  const de = aPartirDe > hoje ? aPartirDe : hoje;
-  const primeira = proximaData(regra, de, agora);
-  if (!primeira) {
-    throw new Conflito('ENCERRADA', 'Essa repetição já terminou.');
-  }
-
-  const linhas = await tx.horario.findMany({
+  const encerrada = () =>
+    new Conflito('ENCERRADA', 'Esse horário não faz mais parte da repetição.');
+  const alvo = await tx.horario.findFirst({
     where: {
+      id: horarioId,
       serieId: serie.id,
-      serieDia: { gte: meiaNoiteUTC(primeira) },
-      status: { in: ['AGENDADO', 'SUSPENSO', 'CANCELADO'] },
+      status: 'AGENDADO',
+      inicio: { gt: agora },
     },
     orderBy: { inicio: 'asc' },
   });
-  const ehPrimeira = (h: Horario) => lerDia(h.serieDia!) === primeira;
-  const sai = (h: Horario) =>
-    h.status === 'AGENDADO' &&
-    h.inicio > agora &&
-    // A primeira é a que está sendo mudada, mesmo que já tenha sido mexida
-    (!h.mexido || ehPrimeira(h));
+  if (!alvo && horarioId) throw encerrada();
+  const desde = alvo?.inicio ?? agora;
 
-  const saem = linhas.filter(sai);
-  if (desmarcar) {
-    for (const h of saem.filter(ehPrimeira)) {
-      await registrar(tx, h.id, desmarcar, 'CANCELADO', h);
-      await tx.horario.update({
-        where: { id: h.id },
-        data: {
-          status: 'CANCELADO',
-          canceladoEm: agora,
-          canceladoPor: desmarcar,
-          conflitoAntigo: false,
-          mexido: true,
-        },
-      });
-    }
-  }
-  await tx.horario.deleteMany({
-    where: {
-      id: {
-        in: saem.filter((h) => !desmarcar || !ehPrimeira(h)).map((h) => h.id),
+  const cadeia = await comContinuacoes(tx, serie);
+  const ficam: Horario[] = [];
+  let cortou = false;
+  for (const s of cadeia) {
+    const primeira = proximaData(
+      regraDe(s),
+      noBrasil(desde).dia,
+      alvo ? new Date(+desde - 1) : agora,
+    );
+    if (!primeira) continue;
+    cortou = true;
+    const daqui = { serieId: s.id, serieDia: { gte: meiaNoiteUTC(primeira) } };
+    await tx.horario.deleteMany({
+      where: {
+        ...daqui,
+        id: { not: alvo?.id },
+        status: 'AGENDADO',
+        inicio: { gt: agora },
+        mexido: false,
       },
+    });
+    ficam.push(
+      ...(await tx.horario.findMany({
+        where: {
+          ...daqui,
+          id: { not: alvo?.id },
+          status: { in: ['AGENDADO', 'SUSPENSO', 'CANCELADO'] },
+        },
+        orderBy: { inicio: 'asc' },
+      })),
+    );
+    await tx.seriePulo.deleteMany({
+      where: { serieId: s.id, dia: { gte: meiaNoiteUTC(primeira) } },
+    });
+    await tx.serie.update({
+      where: { id: s.id },
+      data: { ate: meiaNoiteUTC(somarDias(primeira, -1)) },
+    });
+  }
+  if (!alvo && !cortou) throw encerrada();
+
+  if (alvo && desmarcar) {
+    await registrar(tx, alvo.id, desmarcar, 'CANCELADO', alvo);
+    await tx.horario.update({
+      where: { id: alvo.id },
+      data: {
+        status: 'CANCELADO',
+        canceladoEm: agora,
+        canceladoPor: desmarcar,
+        conflitoAntigo: false,
+        mexido: true,
+      },
+    });
+  } else if (alvo) {
+    await tx.horario.delete({ where: { id: alvo.id } });
+  }
+
+  const anterior = await tx.horario.findFirst({
+    where: {
+      serieId: { in: cadeia.map((s) => s.id) },
+      status: { in: ['AGENDADO', 'SUSPENSO'] },
+      inicio: { gt: agora, lt: desde },
     },
-  });
-  await tx.seriePulo.deleteMany({
-    where: { serieId: serie.id, dia: { gte: meiaNoiteUTC(primeira) } },
-  });
-  await tx.serie.update({
-    where: { id: serie.id },
-    data: { ate: meiaNoiteUTC(somarDias(primeira, -1)) },
+    orderBy: { inicio: 'desc' },
   });
   return {
-    primeira,
-    ficam: linhas.filter((h) => !sai(h)),
+    alvo,
+    ficam,
+    /** O dia do último que continua marcado antes do clicado. */
+    anterior: anterior && noBrasil(anterior.inicio).dia,
+    /** Até quando a repetição ia. */
+    ate: regraDe(cadeia.at(-1)!).ate,
   };
 }
 

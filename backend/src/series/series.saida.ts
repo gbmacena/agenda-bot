@@ -30,8 +30,6 @@ export class ProximoSaida {
   horarioId!: string;
   dia!: string;
   hora!: string;
-  /** O dia que a regra previa */
-  serieDia!: string;
 }
 
 export class SerieSaida {
@@ -95,7 +93,6 @@ export function mostrarSerie(s: SerieCompleta): SerieSaida {
           horarioId: proximo.id,
           dia: noBrasil(proximo.inicio).dia,
           hora: noBrasil(proximo.inicio).hora,
-          serieDia: lerDia(proximo.serieDia!),
         }
       : null,
     pulos: s.pulos.map((p) => ({

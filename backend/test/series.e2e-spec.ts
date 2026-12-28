@@ -3,6 +3,7 @@ import {
   agoraNoBrasil,
   instante,
   meiaNoiteUTC,
+  noBrasil,
   somarDias,
 } from '../src/common/datas';
 import { feriado } from '../src/common/feriados';
@@ -75,7 +76,7 @@ describe('clientes fixos', () => {
       duracaoMin: 45,
       intervaloSemanas: 1,
       ate: null,
-      proximo: { dia: primeiro, serieDia: primeiro },
+      proximo: { dia: primeiro },
     });
     expect(await dias()).toEqual(uteis);
     const [h] = await linhas();
@@ -83,7 +84,7 @@ describe('clientes fixos', () => {
     expect(+h.fim - +h.inicio).toBe(45 * 60_000);
     const aberto = await eu.pedir('get', `/horarios/${h.id}`);
     expect(aberto.dados).toMatchObject({
-      serie: { id: dados.id, dia: primeiro, intervaloSemanas: 1 },
+      serie: { id: dados.id, intervaloSemanas: 1 },
       historico: [{ acao: 'CRIADO', autor: 'PROFISSIONAL' }],
     });
   });
@@ -280,8 +281,33 @@ describe('clientes fixos', () => {
       (await linhas()).filter((h) => h.inicio < instante(ate, 0));
     const naData = async (d: string) =>
       (await linhas()).find((h) => +h.serieDia! === +meiaNoiteUTC(d))!;
-    const mudar = (mais: object) =>
-      eu.pedir('post', `/series/${id}/mudanca`, mais);
+    const mudar = async ({
+      de,
+      ...mais
+    }: {
+      de: string;
+      [campo: string]: unknown;
+    }) =>
+      eu.pedir('post', `/series/${id}/mudanca`, {
+        horarioId: (await naData(de)).id,
+        ...mais,
+      });
+    const encerrar = async (de: string) =>
+      eu.pedir('post', `/series/${id}/encerramento`, {
+        horarioId: (await naData(de)).id,
+        quem: 'CLIENTE',
+      });
+    /** "Só esta", para outro lugar. */
+    const mover = async (d: string, para: object) => {
+      const h = await naData(d);
+      const r = await eu.pedir('patch', `/horarios/${h.id}`, para);
+      expect(r.status).toBe(200);
+      return h.id;
+    };
+    const valendo = async () =>
+      (await linhas())
+        .filter((h) => h.status === 'AGENDADO')
+        .map((h) => noBrasil(h.inicio).dia);
 
     beforeEach(async () => {
       id = (await criar()).dados.id;
@@ -306,7 +332,7 @@ describe('clientes fixos', () => {
       const antes = await foto(c);
 
       const { status, dados } = await mudar({
-        aPartirDe: c,
+        de: c,
         dia: outroDia(c),
         hora: '15:30',
         mesmoAssim: true,
@@ -338,7 +364,7 @@ describe('clientes fixos', () => {
         quem: 'CLIENTE',
       });
 
-      const { dados } = await mudar({ aPartirDe: b, hora: '16:00' });
+      const { dados } = await mudar({ de: b, hora: '16:00' });
 
       expect(dados.mantidos).toEqual([c]);
       expect(await naData(c)).toMatchObject({ id: mexida.id, serieId: id });
@@ -356,7 +382,7 @@ describe('clientes fixos', () => {
         })
       ).dados;
       const { dados } = await mudar({
-        aPartirDe: uteis[0],
+        de: uteis[0],
         servicoId: longo.id,
         intervaloSemanas: 2,
       });
@@ -378,11 +404,11 @@ describe('clientes fixos', () => {
       await gravarHorario(api.prisma, eu.dono.id, b, '16:00');
       const antes = await linhas();
 
-      const r = await mudar({ aPartirDe: b, hora: '16:15' });
+      const r = await mudar({ de: b, hora: '16:15' });
 
       expect([r.status, r.erro.motivo]).toEqual([409, 'OCUPADO']);
       expect(await linhas()).toEqual(antes);
-      expect((await mudar({ aPartirDe: b, hora: '19:00' })).erro.motivo).toBe(
+      expect((await mudar({ de: b, hora: '19:00' })).erro.motivo).toBe(
         'FORA_DO_EXPEDIENTE',
       );
       expect(await linhas()).toEqual(antes);
@@ -390,10 +416,7 @@ describe('clientes fixos', () => {
 
     it('encerrar desmarca uma e apaga as próximas: uma perda, não várias', async () => {
       const c = uteis[2];
-      const r = await eu.pedir('post', `/series/${id}/encerramento`, {
-        aPartirDe: c,
-        quem: 'CLIENTE',
-      });
+      const r = await encerrar(c);
 
       expect(r.status).toBe(200);
       const todas = await linhas();
@@ -405,16 +428,117 @@ describe('clientes fixos', () => {
       expect(todas[2]).toMatchObject({ canceladoPor: 'CLIENTE' });
       await eu.pedir('post', '/series/geracao');
       expect(await linhas()).toHaveLength(3);
-      const outra = await eu.pedir('post', `/series/${id}/encerramento`, {
-        aPartirDe: c,
+      const outra = await encerrar(c);
+      expect(outra.erro.motivo).toBe('ENCERRADA');
+    });
+
+    describe('quando o horário clicado já tinha mudado de dia', () => {
+      it.each([
+        ['para antes, na mesma semana', -1],
+        ['para depois, na mesma semana', 2],
+        ['para depois da data seguinte', 9],
+        ['para antes da data anterior', -8],
+      ])('%s', async (_, desvio) => {
+        const c = uteis[1];
+        const dia = somarDias(c, desvio);
+        const clicado = await mover(c, { dia, hora: '17:00' });
+        const antes = (await valendo()).filter((d) => d < dia);
+
+        const r = await encerrar(c);
+
+        expect(r.status).toBe(200);
+        expect(await valendo()).toEqual(antes);
+        const h = (await linhas()).find((l) => l.id === clicado)!;
+        expect(h.status).toBe('CANCELADO');
+        expect(noBrasil(h.inicio).dia).toBe(dia);
+      });
+
+      it('mudar leva o clicado e o que vem depois dele', async () => {
+        const c = uteis[1];
+        const dia = somarDias(c, 9);
+        const clicado = await mover(c, { dia, hora: '17:00' });
+        const antes = (await valendo()).filter((d) => d < dia);
+        const novo = somarDias(c, 10);
+
+        const { status, dados } = await mudar({
+          de: c,
+          dia: novo,
+          hora: '16:00',
+          mesmoAssim: true,
+        });
+
+        expect(status).toBe(200);
+        const novas = (await linhas()).filter((h) => h.serieId === dados.id);
+        expect(novas[0].serieDia).toEqual(meiaNoiteUTC(novo));
+        expect(await valendo()).toEqual([
+          ...antes,
+          ...novas.map((h) => noBrasil(h.inicio).dia),
+        ]);
+        expect((await linhas()).some((h) => h.id === clicado)).toBe(false);
+      });
+
+      it('a data prevista já passou, e o clicado ainda entra', async () => {
+        const daqui3 = diaComum(3);
+        const [h] = await linhas();
+        await api.prisma.horario.update({
+          where: { id: h.id },
+          data: {
+            serieDia: meiaNoiteUTC(somarDias(hoje, -1)),
+            inicio: instante(daqui3, 600),
+            fim: instante(daqui3, 645),
+            mexido: true,
+          },
+        });
+        const r = await eu.pedir('post', `/series/${id}/encerramento`, {
+          horarioId: h.id,
+          quem: 'CLIENTE',
+        });
+        expect(r.status).toBe(200);
+        expect(await linhas()).toMatchObject([
+          { id: h.id, status: 'CANCELADO' },
+        ]);
+      });
+
+      it('na semana de outro já mexido, o clicado não some', async () => {
+        const [, b, c] = uteis;
+        await mover(c, { hora: '09:00' });
+        const { dados } = await mudar({
+          de: b,
+          dia: outroDia(c),
+          mesmoAssim: true,
+        });
+        expect(dados.proximo.dia).toBe(outroDia(c));
+        expect(dados.mantidos).toEqual([c]);
+      });
+    });
+
+    it('o que ficou para trás de uma mudança alcança a repetição nova', async () => {
+      const [a, b, c] = uteis;
+      const mantido = await mover(c, { hora: '09:00' });
+      await mudar({ de: b, hora: '16:00' });
+
+      const r = await eu.pedir('post', `/series/${id}/encerramento`, {
+        horarioId: mantido,
         quem: 'CLIENTE',
       });
-      expect(outra.erro.motivo).toBe('ENCERRADA');
+
+      expect(r.status).toBe(200);
+      expect(await valendo()).toEqual([a, b]);
+      await eu.pedir('post', '/series/geracao');
+      expect(await valendo()).toEqual([a, b]);
+    });
+
+    it('não começa antes de uma data que continua marcada', async () => {
+      const antes = await linhas();
+      const [, b, c] = uteis;
+      const r = await mudar({ de: c, dia: somarDias(b, -1), mesmoAssim: true });
+      expect(r.status).toBe(400);
+      expect(r.erro.message).toContain('continua marcad');
+      expect(await linhas()).toEqual(antes);
     });
 
     it('encerrada na próxima data some da lista e libera o arquivamento', async () => {
       await eu.pedir('post', `/series/${id}/encerramento`, {
-        aPartirDe: hoje,
         quem: 'PROFISSIONAL',
       });
       expect((await eu.pedir('get', '/series')).dados).toEqual([]);
@@ -433,7 +557,7 @@ describe('clientes fixos', () => {
         .send({ dia: para!.dia, hora: para!.hora })
         .expect(200);
 
-      const { dados } = await mudar({ aPartirDe: uteis[2], hora: '09:00' });
+      const { dados } = await mudar({ de: uteis[2], hora: '09:00' });
       expect(dados.mantidos).toEqual([]);
       expect(await naData(b)).toMatchObject({ id: horarioId, mexido: true });
     });
@@ -445,19 +569,18 @@ describe('clientes fixos', () => {
         const { dados } = await criar({ hora, primeiroDia: base });
         const [m, e] = await Promise.all([
           eu.pedir('post', `/series/${dados.id}/mudanca`, {
-            aPartirDe: base,
+            horarioId: dados.proximo.horarioId,
             hora: '17:00',
             mesmoAssim: true,
           }),
           eu.pedir('post', `/series/${dados.id}/encerramento`, {
-            aPartirDe: base,
+            horarioId: dados.proximo.horarioId,
             quem: 'CLIENTE',
           }),
         ]);
         expect([m.status, e.status].sort()).toEqual([200, 409]);
         if (m.status === 200) {
           await eu.pedir('post', `/series/${m.dados.id}/encerramento`, {
-            aPartirDe: base,
             quem: 'CLIENTE',
           });
         }

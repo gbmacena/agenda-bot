@@ -63,7 +63,7 @@ export interface Horario {
   /** O plano que está cuidando deste horário. */
   planoId: string | null;
   /** Quando faz parte de um cliente fixo. "dia" é o que a regra previa. */
-  serie: { id: string; dia: string; intervaloSemanas: number } | null;
+  serie: { id: string; intervaloSemanas: number } | null;
 }
 
 /** Um horário que se repete. */
@@ -76,7 +76,7 @@ export interface Serie {
   hora: string;
   duracaoMin: number;
   intervaloSemanas: number;
-  proximo: { dia: string; hora: string; serieDia: string } | null;
+  proximo: { horarioId: string; dia: string; hora: string } | null;
   /** Datas que não viraram horário e que ninguém resolveu. */
   pulos: Pulo[];
 }

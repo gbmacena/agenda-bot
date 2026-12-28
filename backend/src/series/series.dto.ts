@@ -86,14 +86,11 @@ export class ListarSeriesDto {
 }
 
 export class MudarSerieDto {
-  /**
-   * A partir desta data da repetição, incluída. As anteriores não mudam
-   * @example "2027-01-15"
-   */
-  @EhDia()
-  aPartirDe!: string;
+  /** O horário que está sendo mudado. Ele e tudo o que vem depois dele mudam */
+  @IsString({ message: 'Escolha o horário.' })
+  horarioId!: string;
 
-  /** O dia novo da primeira data. As outras seguem dele */
+  /** O dia novo dele. As outras datas seguem deste */
   @PodeFaltar()
   @EhDia()
   dia?: string;
@@ -119,9 +116,10 @@ export class MudarSerieDto {
 }
 
 export class EncerrarSerieDto {
-  /** A primeira data que deixa de acontecer */
-  @EhDia()
-  aPartirDe!: string;
+  /** O primeiro que deixa de acontecer. Sem ele, o próximo */
+  @PodeFaltar()
+  @IsString({ message: 'Escolha o horário.' })
+  horarioId?: string;
 
   /** Quem desmarcou */
   @IsEnum(Origem, { message: 'Diga quem desmarcou: CLIENTE ou PROFISSIONAL.' })

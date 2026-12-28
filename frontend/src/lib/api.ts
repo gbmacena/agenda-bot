@@ -122,7 +122,7 @@ class ApiClient {
   mudarSerie = (
     id: string,
     dados: Partial<Lugar> & {
-      aPartirDe: string;
+      horarioId: string;
       servicoId?: string;
       intervaloSemanas?: number;
     },
@@ -134,10 +134,10 @@ class ApiClient {
     );
   encerrarSerie = (
     id: string,
-    aPartirDe: string,
     quem: "CLIENTE" | "PROFISSIONAL",
+    horarioId?: string,
   ) =>
-    this.pedir<Serie>("post", `/series/${id}/encerramento`, { aPartirDe, quem });
+    this.pedir<Serie>("post", `/series/${id}/encerramento`, { quem, horarioId });
   resolverPulo = (id: string) =>
     this.pedir<Serie>("put", `/series/pulos/${id}/resolvido`);
 

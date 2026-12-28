@@ -9,8 +9,6 @@ export class QuemSaida {
 
 export class RepeticaoSaida {
   id!: string;
-  /** O dia que a regra previa */
-  dia!: string;
   /** @example 2 */
   intervaloSemanas!: number;
 }
@@ -92,7 +90,6 @@ export function mostrarHorario(h: HorarioCompleto): HorarioSaida {
     planoId: h.reservaDe?.planoId ?? h.propostas[0]?.planoId ?? null,
     serie: h.serie && {
       id: h.serie.id,
-      dia: h.serieDia!.toISOString().slice(0, 10),
       intervaloSemanas: h.serie.intervaloSemanas,
     },
   };

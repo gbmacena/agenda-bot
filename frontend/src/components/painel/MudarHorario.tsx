@@ -51,7 +51,7 @@ export function MudarHorario({
       if (serie && todas) {
         const nova = await apiClient.mudarSerie(serie.id, {
           ...dados,
-          aPartirDe: serie.dia,
+          horarioId: h.id,
           intervaloSemanas: semanas,
         });
         const fora = nova.pulos.filter((p) => p.motivo !== "FERIADO").length;

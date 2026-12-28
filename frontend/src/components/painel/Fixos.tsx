@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { duracaoPorExtenso } from "@/lib/agenda";
-import { hojeEmSaoPaulo } from "@/lib/agora";
 import { apiClient } from "@/lib/api";
 import { diaComSemana, repeticao } from "@/lib/texto";
 import { Pulo, Serie } from "@/types";
@@ -106,11 +105,7 @@ function Encerrar({ serie: s, onClose, onEncerrada }: EncerrarProps) {
   const { enviando, falha, enviar } = useEnvio();
   const encerrar = (quem: "CLIENTE" | "PROFISSIONAL") =>
     enviar(async () => {
-      await apiClient.encerrarSerie(
-        s.id,
-        s.proximo?.serieDia ?? hojeEmSaoPaulo(),
-        quem,
-      );
+      await apiClient.encerrarSerie(s.id, quem, s.proximo?.horarioId);
       toast.success(`${s.cliente.nome} não repete mais.`);
       onEncerrada();
     });
