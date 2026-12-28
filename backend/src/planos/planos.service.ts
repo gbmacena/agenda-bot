@@ -81,8 +81,11 @@ export class PlanosService {
       }
 
       await soltar(tx, perdidas, 'SEM_VAGA');
-      const bloqueio = await tx.bloqueio.create({
-        data: { userId, ...fechado, motivo: dto.motivo || null },
+      const bloqueio = await fecharPeriodo(tx, userId, fechado, dto.motivo);
+      // Fechado de novo, o bloqueio passa a apontar para o plano mais novo
+      await tx.plano.updateMany({
+        where: { bloqueioId: bloqueio.id },
+        data: { bloqueioId: null },
       });
       const plano = await tx.plano.create({
         data: { userId, ...fechado, bloqueioId: bloqueio.id },
@@ -214,9 +217,7 @@ export class PlanosService {
         'SEM_VAGA',
       );
       return mostrarBloqueio(
-        await tx.bloqueio.create({
-          data: { userId, ...fechado, motivo: dto.motivo || null },
-        }),
+        await fecharPeriodo(tx, userId, fechado, dto.motivo),
       );
     });
   }
@@ -225,17 +226,18 @@ export class PlanosService {
     return comAgendaTravada(this.prisma, userId, async (tx) => {
       const bloqueio = await tx.bloqueio.findFirst({
         where: { id, userId },
-        include: {
-          plano: {
-            select: {
-              id: true,
-              propostas: { where: { status: { in: [...EM_ABERTO] } } },
-            },
-          },
-        },
+        include: { plano: { select: { id: true } } },
       });
       if (!bloqueio) throw new NotFoundException('Bloqueio não encontrado');
-      if (bloqueio.plano?.propostas.length) {
+      // Pelo período: quem fechou o dia de novo tem mais de um plano para ele
+      const { inicio, fim } = bloqueio;
+      const pendentes = await tx.proposta.count({
+        where: {
+          plano: { userId, inicio, fim },
+          status: { in: [...EM_ABERTO] },
+        },
+      });
+      if (pendentes) {
         throw new Conflito(
           'PLANO_ABERTO',
           'Ainda há gente sem novo horário por causa deste bloqueio.',
@@ -245,6 +247,30 @@ export class PlanosService {
       return mostrarBloqueio(bloqueio);
     });
   }
+}
+
+/** Fechar de novo o mesmo período é o mesmo bloqueio. */
+async function fecharPeriodo(
+  tx: Transacao,
+  userId: string,
+  periodo: { inicio: Date; fim: Date },
+  motivo?: string,
+) {
+  const include = { plano: { select: { id: true } } };
+  const igual = await tx.bloqueio.findFirst({
+    where: { userId, ...periodo },
+    include,
+  });
+  return igual
+    ? tx.bloqueio.update({
+        where: { id: igual.id },
+        data: { motivo: motivo || undefined },
+        include,
+      })
+    : tx.bloqueio.create({
+        data: { userId, ...periodo, motivo: motivo || null },
+        include,
+      });
 }
 
 const mostrarBloqueio = (b: {

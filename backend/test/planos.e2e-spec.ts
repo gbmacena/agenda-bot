@@ -316,6 +316,39 @@ describe('não vou atender', () => {
     expect(preso.erro.motivo).toBe('PLANO_ABERTO');
   });
 
+  it('bloquear o mesmo período de novo não cria outro bloqueio', async () => {
+    const bloqueios = async () =>
+      (await eu.pedir('get', `/bloqueios?de=${dia}&ate=${dia}`)).dados;
+    const [a, b] = await Promise.all([
+      eu.pedir('post', '/bloqueios', { dia }),
+      eu.pedir('post', '/bloqueios', { dia }),
+    ]);
+    expect([a.status, b.status]).toEqual([201, 201]);
+    expect(b.dados.id).toBe(a.dados.id);
+
+    // Marcou alguém "mesmo assim" no dia fechado e fechou o dia de novo
+    const horarioIds: string[] = [];
+    for (const [cliente, hora] of [
+      ['Renato', '08:00'],
+      ['Débora', '09:00'],
+    ]) {
+      horarioIds.push((await gravar(cliente, dia, hora)).id);
+      const { id } = await criar();
+      expect(await bloqueios()).toMatchObject([
+        { id: a.dados.id, planoId: id },
+      ]);
+    }
+    // Só reabre o dia quando os dois planos acabam
+    const reabrir = () => eu.pedir('delete', `/bloqueios/${a.dados.id}`);
+    for (const horarioId of horarioIds.reverse()) {
+      expect((await reabrir()).erro.motivo).toBe('PLANO_ABERTO');
+      await eu.pedir('post', `/horarios/${horarioId}/cancelamento`, {
+        quem: 'PROFISSIONAL',
+      });
+    }
+    expect((await reabrir()).status).toBe(200);
+  });
+
   it('mais de 60 pessoas pede para dividir', async () => {
     const { id: clienteId } = await api.prisma.cliente.create({
       data: { userId: eu.dono.id, nome: 'Fila' },
