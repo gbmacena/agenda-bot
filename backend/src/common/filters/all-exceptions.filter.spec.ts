@@ -7,7 +7,10 @@ describe('AllExceptionsFilter', () => {
     const json = jest.fn();
     const status = jest.fn(() => ({ json }));
     const host = {
-      switchToHttp: () => ({ getResponse: () => ({ status }) }),
+      switchToHttp: () => ({
+        getResponse: () => ({ status }),
+        getRequest: () => ({ route: {} }),
+      }),
     } as unknown as ArgumentsHost;
     new AllExceptionsFilter().catch(erro, host);
     return { status, json };

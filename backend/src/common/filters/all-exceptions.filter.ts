@@ -17,6 +17,12 @@ interface ErrorResponse {
   details?: unknown[];
 }
 
+const SEM_ROTA: Record<number, string> = {
+  400: 'Não deu para ler o pedido.',
+  404: 'Esse endereço não existe.',
+  413: 'O pedido é grande demais.',
+};
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
@@ -40,6 +46,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
       } else {
         message = exception.message;
       }
+    }
+
+    // Antes de chegar a uma rota, quem recusa é o Express, e em inglês
+    const { route } = ctx.getRequest<{ route?: unknown }>();
+    if (!route) {
+      // O erro de tamanho não é uma HttpException, mas diz o próprio código
+      const dito = (exception as { status?: unknown } | null)?.status;
+      if (typeof dito === 'number' && dito in SEM_ROTA) status = dito;
+      message = SEM_ROTA[status] ?? message;
     }
 
     // O detalhe fica no log. Quem chamou recebe só a mensagem genérica.

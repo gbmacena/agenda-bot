@@ -49,7 +49,12 @@ export class AuthService {
       })
       .catch((erro: unknown) => {
         // Dois cadastros iguais ao mesmo tempo passam pela conferência acima
-        if (repetido(erro)) throw new ConflictException('Email já cadastrado');
+        if (repetido(erro, 'email')) {
+          throw new ConflictException('Email já cadastrado');
+        }
+        if (repetido(erro, 'whatsappNumber')) {
+          throw new ConflictException('Número do WhatsApp já cadastrado');
+        }
         throw erro;
       });
     // eslint-disable-next-line @typescript-eslint/no-unused-vars

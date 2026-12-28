@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ValidationPipe,
+  type PipeTransform,
   type ValidationError,
 } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -23,6 +24,7 @@ export function configurarApp(
     exposedHeaders: ['x-request-id'],
   });
   app.useGlobalPipes(
+    new SemNulo(),
     new ValidationPipe({
       transform: true,
       whitelist: true,
@@ -32,6 +34,22 @@ export function configurarApp(
   app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalInterceptors(new ResponseInterceptor());
 }
+
+/** O PostgreSQL não grava o caractere nulo: sem isto, viraria um erro interno. */
+class SemNulo implements PipeTransform {
+  transform(valor: unknown) {
+    if (temNulo(valor)) {
+      throw new BadRequestException('O pedido tem um caractere que não vale.');
+    }
+    return valor;
+  }
+}
+const temNulo = (valor: unknown): boolean =>
+  typeof valor === 'string'
+    ? valor.includes('\0')
+    : typeof valor === 'object' &&
+      valor !== null &&
+      Object.values(valor).some(temNulo);
 
 /** Campo dentro de lista sai com o caminho: "dias.0.faixas.1.ate". */
 const porCampo = (

@@ -42,7 +42,7 @@ export class UserService {
         select: PERFIL,
       });
     } catch (erro) {
-      if (repetido(erro)) {
+      if (repetido(erro, 'whatsappNumber')) {
         throw new ConflictException('Número do WhatsApp já cadastrado');
       }
       throw erro;
@@ -51,5 +51,7 @@ export class UserService {
 }
 
 /** Outra linha já tem este valor único. */
-export const repetido = (erro: unknown) =>
-  erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === 'P2002';
+export const repetido = (erro: unknown, campo: 'email' | 'whatsappNumber') =>
+  erro instanceof Prisma.PrismaClientKnownRequestError &&
+  erro.code === 'P2002' &&
+  String(erro.meta?.target).includes(campo);
