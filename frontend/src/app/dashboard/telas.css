@@ -895,6 +895,8 @@
 
   .janela-acoes .botao {
     flex: 1;
+    padding-inline: 1rem;
+    white-space: nowrap;
   }
 }
 
