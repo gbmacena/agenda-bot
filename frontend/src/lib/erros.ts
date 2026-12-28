@@ -21,5 +21,13 @@ export function lerErro(error: unknown) {
     : status >= 500 || !erro?.message
       ? FALHA_DO_SERVIDOR
       : erro.message;
-  return { status, mensagem, campos };
+  return {
+    status,
+    mensagem,
+    campos,
+    motivo: erro?.motivo,
+    dados: erro?.dados,
+  };
 }
+
+export type ErroLido = ReturnType<typeof lerErro>;

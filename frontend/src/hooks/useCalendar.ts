@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { ViewMode, CalendarDay } from "@/types";
 import { mesmoDia } from "@/lib/agenda";
+import { agoraEmSaoPaulo } from "@/lib/agora";
 
 export function useCalendar(agora: Date) {
   const [viewMode, setViewMode] = useState<ViewMode>("week");
@@ -77,7 +78,7 @@ export function useCalendar(agora: Date) {
   );
 
   const goToToday = useCallback(() => {
-    setCurrentDate(new Date());
+    setCurrentDate(agoraEmSaoPaulo());
   }, []);
 
   return {

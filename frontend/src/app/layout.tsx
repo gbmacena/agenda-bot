@@ -11,21 +11,21 @@ const redonda = M_PLUS_Rounded_1c({
   weight: ["500", "700", "800", "900"],
 });
 
-const titulo = "AgendaBot: marque seus horários pelo WhatsApp";
+const titulo = "Cabe Aí: a agenda que acha outro horário para cada cliente";
 const descricao =
-  "Mande uma mensagem no WhatsApp, responda cinco perguntas e o horário entra na sua agenda.";
+  "Agenda para quem trabalha com hora marcada. Ela sugere o melhor horário, remarca o dia em que você não atende e deixa a mensagem pronta.";
 
 const endereco = process.env.NEXT_PUBLIC_SITE_URL;
 
 export const metadata: Metadata = {
   // Base do link da imagem de compartilhamento. Na Vercel, o Next já descobre sozinho.
   metadataBase: endereco ? new URL(endereco) : undefined,
-  title: { default: titulo, template: "%s | AgendaBot" },
+  title: { default: titulo, template: "%s | Cabe Aí" },
   description: descricao,
   openGraph: {
     title: titulo,
     description: descricao,
-    siteName: "AgendaBot",
+    siteName: "Cabe Aí",
     locale: "pt_BR",
     type: "website",
   },

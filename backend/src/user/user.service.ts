@@ -1,54 +1,57 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { MudarPerfilDto } from './user.dto';
+import type { PerfilSaida } from './user.saida';
+
+const PERFIL = {
+  id: true,
+  name: true,
+  email: true,
+  whatsappNumber: true,
+  atendeFeriado: true,
+  createdAt: true,
+} satisfies Prisma.UserSelect;
 
 @Injectable()
 export class UserService {
   constructor(private prisma: PrismaService) {}
 
-  async getProfile(userId: string) {
+  async getProfile(id: string): Promise<PerfilSaida> {
     const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        whatsappNumber: true,
-        createdAt: true,
-      },
+      where: { id },
+      select: PERFIL,
     });
-    if (!user) {
-      throw new BadRequestException('Usuário não encontrado');
-    }
+    if (!user) throw new NotFoundException('Usuário não encontrado');
     return user;
   }
 
-  async updateWhatsappNumber(userId: string, whatsappNumber: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
-    if (!user) {
-      throw new BadRequestException('Usuário não encontrado');
-    }
+  async mudar(id: string, dto: MudarPerfilDto): Promise<PerfilSaida> {
     try {
       return await this.prisma.user.update({
-        where: { id: userId },
-        data: { whatsappNumber },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          whatsappNumber: true,
+        where: { id },
+        data: {
+          name: dto.name,
+          whatsappNumber: dto.whatsappNumber,
+          atendeFeriado: dto.atendeFeriado,
         },
+        select: PERFIL,
       });
-    } catch (error) {
-      if (
-        error instanceof PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        throw new BadRequestException('Número WhatsApp já cadastrado');
+    } catch (erro) {
+      if (repetido(erro, 'whatsappNumber')) {
+        throw new ConflictException('Número do WhatsApp já cadastrado');
       }
-      throw error;
+      throw erro;
     }
   }
 }
+
+/** Outra linha já tem este valor único. */
+export const repetido = (erro: unknown, campo: 'email' | 'whatsappNumber') =>
+  erro instanceof Prisma.PrismaClientKnownRequestError &&
+  erro.code === 'P2002' &&
+  String(erro.meta?.target).includes(campo);

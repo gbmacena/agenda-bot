@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1440" width="1000" height="1440" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Arquitetura do Cabe Aí</title><desc id="d">O profissional usa o painel e envia o link ao cliente pelo próprio WhatsApp. As duas telas falam com a API, que confere e grava com a agenda travada no PostgreSQL. Ao fechar um dia, o motor propõe lugares, a API reserva as vagas e cada cliente confirma ou escolhe outro. Quando dois clientes escolhem a mesma vaga, o segundo espera a trava e recebe outras opções.</desc>
+<defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker></defs>
+<rect width="1000" height="1440" fill="#ffffff"/>
+<rect x="20" y="20" width="960" height="640" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="1"/>
+<text x="44" y="68.9" font-size="28" fill="#06302a" text-anchor="start" font-weight="700">1. As partes</text>
+<rect x="60" y="84" width="240" height="62" rx="8" fill="#ffd9b0" stroke="#06302a" stroke-width="2"/><text x="180" y="121.7" font-size="20" fill="#06302a" text-anchor="middle">Profissional</text>
+<rect x="390" y="84" width="220" height="62" rx="8" fill="#ffffff" stroke="#a06a35" stroke-width="2"/><text x="500" y="121.7" font-size="20" fill="#06302a" text-anchor="middle">WhatsApp</text>
+<rect x="700" y="84" width="240" height="62" rx="8" fill="#ffd9b0" stroke="#06302a" stroke-width="2"/><text x="820" y="121.7" font-size="20" fill="#06302a" text-anchor="middle">Cliente</text>
+<line x1="300" y1="115" x2="390" y2="115" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<line x1="610" y1="115" x2="700" y2="115" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<text x="390" y="171.3" font-size="18" fill="#06302a" text-anchor="start">o profissional envia</text><text x="390" y="193.8" font-size="18" fill="#06302a" text-anchor="start">o link com a mensagem</text><text x="390" y="216.3" font-size="18" fill="#06302a" text-anchor="start">pronta</text>
+<rect x="44" y="232" width="912" height="116" rx="8" fill="#ffe8d1" stroke="#06302a" stroke-width="1"/>
+<text x="400" y="295.3" font-size="18" fill="#06302a" text-anchor="start" font-weight="700">Site (Next.js)</text>
+<rect x="60" y="250" width="240" height="80" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="180" y="284.2" font-size="20" fill="#06302a" text-anchor="middle">Painel</text><text x="180" y="309.2" font-size="20" fill="#06302a" text-anchor="middle">da agenda</text>
+<rect x="700" y="250" width="240" height="80" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="820" y="284.2" font-size="20" fill="#06302a" text-anchor="middle">Página do link</text><text x="820" y="309.2" font-size="20" fill="#06302a" text-anchor="middle">sem login</text>
+<line x1="180" y1="146" x2="180" y2="250" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<line x1="820" y1="146" x2="820" y2="250" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<line x1="180" y1="330" x2="180" y2="412" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<line x1="820" y1="330" x2="820" y2="412" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<text x="196" y="379.3" font-size="18" fill="#06302a" text-anchor="start">HTTP</text>
+<rect x="44" y="412" width="912" height="122" rx="8" fill="#0b6b47" stroke="#0b6b47" stroke-width="2"/>
+<text x="60" y="439.3" font-size="18" fill="#ffffff" text-anchor="start" font-weight="700">API (NestJS)</text>
+<rect x="60" y="454" width="278" height="66" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="199" y="481.2" font-size="20" fill="#06302a" text-anchor="middle">Agenda travada</text><text x="199" y="506.2" font-size="20" fill="#06302a" text-anchor="middle">confere e grava</text>
+<rect x="361" y="454" width="278" height="66" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="500" y="481.2" font-size="20" fill="#06302a" text-anchor="middle">Motor</text><text x="500" y="506.2" font-size="20" fill="#06302a" text-anchor="middle">escolhe os lugares</text>
+<rect x="662" y="454" width="278" height="66" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="801" y="481.2" font-size="20" fill="#06302a" text-anchor="middle">Números</text><text x="801" y="506.2" font-size="20" fill="#06302a" text-anchor="middle">ocupação e perdas</text>
+<rect x="330" y="582" width="340" height="56" rx="8" fill="#ffd9b0" stroke="#06302a" stroke-width="2"/><text x="500" y="616.7" font-size="20" fill="#06302a" text-anchor="middle">PostgreSQL</text>
+<line x1="500" y1="534" x2="500" y2="582" stroke="#06302a" stroke-width="2" marker-end="url(#p)" marker-start="url(#p)"/>
+<rect x="20" y="680" width="960" height="290" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="1"/>
+<text x="44" y="728.9" font-size="28" fill="#06302a" text-anchor="start" font-weight="700">2. "Não vou atender quinta"</text>
+<rect x="44" y="754" width="164" height="92" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="126" y="782.6" font-size="19" fill="#06302a" text-anchor="middle">motor propõe</text><text x="126" y="806.4" font-size="19" fill="#06302a" text-anchor="middle">um lugar para</text><text x="126" y="830.1" font-size="19" fill="#06302a" text-anchor="middle">cada pessoa</text>
+<rect x="231" y="754" width="164" height="92" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="313" y="782.6" font-size="19" fill="#06302a" text-anchor="middle">profissional</text><text x="313" y="806.4" font-size="19" fill="#06302a" text-anchor="middle">confere e</text><text x="313" y="830.1" font-size="19" fill="#06302a" text-anchor="middle">confirma</text>
+<line x1="208" y1="800" x2="231" y2="800" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<rect x="418" y="754" width="164" height="92" rx="8" fill="#ffd9b0" stroke="#06302a" stroke-width="2"/><text x="500" y="782.6" font-size="19" fill="#06302a" text-anchor="middle">API fecha o dia</text><text x="500" y="806.4" font-size="19" fill="#06302a" text-anchor="middle">e reserva</text><text x="500" y="830.1" font-size="19" fill="#06302a" text-anchor="middle">as vagas</text>
+<line x1="395" y1="800" x2="418" y2="800" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<rect x="605" y="754" width="164" height="92" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="687" y="782.6" font-size="19" fill="#06302a" text-anchor="middle">profissional</text><text x="687" y="806.4" font-size="19" fill="#06302a" text-anchor="middle">envia cada</text><text x="687" y="830.1" font-size="19" fill="#06302a" text-anchor="middle">link</text>
+<line x1="582" y1="800" x2="605" y2="800" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<rect x="792" y="754" width="164" height="92" rx="8" fill="#ffd9b0" stroke="#06302a" stroke-width="2"/><text x="874" y="782.6" font-size="19" fill="#06302a" text-anchor="middle">cliente</text><text x="874" y="806.4" font-size="19" fill="#06302a" text-anchor="middle">confirma ou</text><text x="874" y="830.1" font-size="19" fill="#06302a" text-anchor="middle">escolhe outro</text>
+<line x1="769" y1="800" x2="792" y2="800" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<text x="44" y="883.3" font-size="18" fill="#06302a" text-anchor="start">A proposta não grava nada. Bloqueio e reservas entram juntos, ou nenhum entra.</text><text x="44" y="905.8" font-size="18" fill="#06302a" text-anchor="start">Sem resposta no prazo, a vaga volta para a agenda e o profissional resolve</text><text x="44" y="928.3" font-size="18" fill="#06302a" text-anchor="start">esse horário à mão.</text>
+<rect x="20" y="990" width="960" height="430" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="1"/>
+<text x="44" y="1038.9" font-size="28" fill="#06302a" text-anchor="start" font-weight="700">3. Dois clientes escolhem a mesma vaga</text>
+<text x="44" y="1081.2" font-size="20" fill="#06302a" text-anchor="start" font-weight="700">Cliente A</text>
+<rect x="44" y="1094" width="164" height="92" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="126" y="1134.5" font-size="19" fill="#06302a" text-anchor="middle">escolhe sexta,</text><text x="126" y="1158.2" font-size="19" fill="#06302a" text-anchor="middle">15:30</text>
+<rect x="231" y="1094" width="164" height="92" rx="8" fill="#ffd9b0" stroke="#06302a" stroke-width="2"/><text x="313" y="1134.5" font-size="19" fill="#06302a" text-anchor="middle">trava</text><text x="313" y="1158.2" font-size="19" fill="#06302a" text-anchor="middle">a agenda</text>
+<line x1="208" y1="1140" x2="231" y2="1140" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<rect x="418" y="1094" width="164" height="92" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="500" y="1134.5" font-size="19" fill="#06302a" text-anchor="middle">15:30</text><text x="500" y="1158.2" font-size="19" fill="#06302a" text-anchor="middle">está livre</text>
+<line x1="395" y1="1140" x2="418" y2="1140" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<rect x="605" y="1094" width="164" height="92" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="687" y="1134.5" font-size="19" fill="#06302a" text-anchor="middle">grava e</text><text x="687" y="1158.2" font-size="19" fill="#06302a" text-anchor="middle">solta a trava</text>
+<line x1="582" y1="1140" x2="605" y2="1140" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<rect x="792" y="1094" width="164" height="92" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="874" y="1134.5" font-size="19" fill="#06302a" text-anchor="middle">vê</text><text x="874" y="1158.2" font-size="19" fill="#06302a" text-anchor="middle">"Confirmado"</text>
+<line x1="769" y1="1140" x2="792" y2="1140" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<text x="44" y="1231.2" font-size="20" fill="#06302a" text-anchor="start" font-weight="700">Cliente B</text>
+<rect x="44" y="1244" width="164" height="92" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="126" y="1284.5" font-size="19" fill="#06302a" text-anchor="middle">escolhe sexta,</text><text x="126" y="1308.2" font-size="19" fill="#06302a" text-anchor="middle">15:30</text>
+<rect x="231" y="1244" width="164" height="92" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="313" y="1284.5" font-size="19" fill="#06302a" text-anchor="middle">espera</text><text x="313" y="1308.2" font-size="19" fill="#06302a" text-anchor="middle">a trava</text>
+<line x1="208" y1="1290" x2="231" y2="1290" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<rect x="418" y="1244" width="164" height="92" rx="8" fill="#ffffff" stroke="#a81c1c" stroke-width="2"/><text x="500" y="1284.5" font-size="19" fill="#a81c1c" text-anchor="middle">15:30 já foi</text><text x="500" y="1308.2" font-size="19" fill="#a81c1c" text-anchor="middle">ocupado</text>
+<line x1="395" y1="1290" x2="418" y2="1290" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<rect x="605" y="1244" width="164" height="92" rx="8" fill="#ffffff" stroke="#06302a" stroke-width="2"/><text x="687" y="1284.5" font-size="19" fill="#06302a" text-anchor="middle">nada é</text><text x="687" y="1308.2" font-size="19" fill="#06302a" text-anchor="middle">gravado</text>
+<line x1="582" y1="1290" x2="605" y2="1290" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<rect x="792" y="1244" width="164" height="92" rx="8" fill="#ffd9b0" stroke="#06302a" stroke-width="2"/><text x="874" y="1284.5" font-size="19" fill="#06302a" text-anchor="middle">vê outras</text><text x="874" y="1308.2" font-size="19" fill="#06302a" text-anchor="middle">opções</text>
+<line x1="769" y1="1290" x2="792" y2="1290" stroke="#06302a" stroke-width="2" marker-end="url(#p)"/>
+<text x="44" y="1373.3" font-size="18" fill="#06302a" text-anchor="start">A trava é um FOR UPDATE na conta do profissional. Se ela falhar, uma restrição</text><text x="44" y="1395.8" font-size="18" fill="#06302a" text-anchor="start">no PostgreSQL recusa dois horários que se cruzam.</text>
+</svg>

@@ -1,30 +1,34 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
-import { BOT } from "@/lib/bot";
 import { SemanaDeExemplo } from "@/components/landing/semana";
 import "./dashboard/painel.css";
 import "./inicial.css";
 
-const CONVERSA = [
-  ["Qual é o nome do cliente?", "João Silva"],
-  ["Agora me diga qual serviço será realizado:", "Visita técnica"],
-  ["Agora me diga a data desejada", "09/12/2026"],
-  ["Agora me diga o horário desejado", "14:30"],
-  ["Quanto tempo vai durar o atendimento?", "1h"],
+const OPCOES = [
+  ["14:00", "Sexta, 15 de janeiro", "É quando Paula costuma vir."],
+  ["13:15", "Quarta, 13 de janeiro", "Encosta no horário das 14:00, sem deixar buraco."],
+  ["10:30", "Segunda, 18 de janeiro", "Preenche o espaço inteiro entre 10:30 e 11:15."],
 ];
 
-const MENU = [
-  ["1", "Agendar horário", "Ele faz as cinco perguntas e pede sua confirmação antes de marcar."],
-  ["2", "Ver meus agendamentos", "Ele manda os próximos horários, com data, cliente e serviço."],
-  ["3", "Cancelar agendamento", "Ele lista os próximos e você responde com o número do que saiu."],
+/** Sextas de 2027. A de 26 de março é feriado de verdade. */
+const DATAS: [dia: string, hora: string, nota?: string][] = [
+  ["5 mar", "14:00"],
+  ["12 mar", "14:00"],
+  ["19 mar", "16:00", "Só nesta semana"],
+  ["26 mar", "Feriado", "Fica de fora"],
+  ["2 abr", "14:00"],
+  ["9 abr", "14:00"],
 ];
+
+const lugar = (de: number, dura: number) =>
+  ({ "--de": de, "--dura": dura }) as React.CSSProperties;
 
 export default function Home() {
   return (
     <div className="inicial">
       <section className="abertura">
         <header className="abertura-topo">
-          <Link href="/" aria-label="AgendaBot, página inicial">
+          <Link href="/" aria-label="Cabe Aí, página inicial">
             <Logo />
           </Link>
           <Link href="/auth/login" className="ligacao">
@@ -33,90 +37,84 @@ export default function Home() {
         </header>
 
         <div className="abertura-fala">
-          <h1>Você responde no WhatsApp. O horário entra na agenda.</h1>
+          <h1>
+            Não vai atender quinta? Cada cliente já tem outro horário separado.
+          </h1>
           <p>
-            O AgendaBot pergunta cliente, serviço, data, hora e duração. Você
-            confirma e o atendimento aparece no seu painel.
+            A agenda acha o melhor lugar para cada um, guarda a vaga e escreve a
+            mensagem. Você só envia.
           </p>
           <div className="acoes">
             <Link href="/auth/register" className="botao">
               Criar conta
             </Link>
-            <a
-              href={BOT}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ligacao"
-            >
-              Conversar com o bot
-            </a>
           </div>
         </div>
 
-        <dl className="conversa" aria-label="Conversa de exemplo com o bot">
-          {CONVERSA.map(([pergunta, resposta]) => (
-            <div key={pergunta}>
-              <dt>{pergunta}</dt>
-              <dd>{resposta}</dd>
-            </div>
-          ))}
-        </dl>
+        <ul className="conversa" aria-label="Mensagem de exemplo, escrita pela agenda e enviada por você">
+          <li data-de="cliente">Até quinta, às 14:30!</li>
+          <li data-de="voce">
+            Oi, Paula! Não vou conseguir atender na quinta, 14/01, às 14:30.
+            Separei sexta, 15/01, às 14:30 para você. Confirme ou escolha outro
+            horário:
+            <span>agenda.exemplo/remarcar</span>
+          </li>
+        </ul>
 
-        <div className="tarde" aria-label="Agenda de exemplo, quarta, 9 de dezembro">
-          <p className="tarde-dia">Quarta, 9 de dezembro</p>
+        <div className="tarde" role="group" aria-label="Agenda de exemplo, sexta, 15 de janeiro">
+          <p className="tarde-dia">Sexta, 15 de janeiro</p>
           <ol aria-hidden>
             {["12:00", "13:00", "14:00", "15:00", "16:00"].map((h) => (
               <li key={h}>{h}</li>
             ))}
           </ol>
-          <div className="tarde-balao outro" style={{ "--de": 1, "--dura": 0.75 } as React.CSSProperties}>
-            <b>13:00</b> Paula Andrade
+          <div className="tarde-balao outro" style={lugar(1, 0.75)}>
+            <b>13:00</b> Débora Lins, que era quinta
           </div>
-          <div className="tarde-balao novo" style={{ "--de": 2.5, "--dura": 1 } as React.CSSProperties}>
+          <div className="tarde-balao novo" style={lugar(2.5, 1)}>
             <b>14:30</b>
-            <strong>João Silva</strong>
-            <span>Visita técnica, 1h</span>
+            <strong>Paula Andrade</strong>
+            <span>Confirmou pelo link</span>
           </div>
-          <div className="tarde-balao outro" style={{ "--de": 3.75, "--dura": 1 } as React.CSSProperties}>
-            <b>15:45</b> Helena Moura
+          <div className="tarde-balao outro" style={lugar(3.75, 1)}>
+            <b>15:45</b> Tainá Ribeiro, que era quinta
           </div>
         </div>
       </section>
 
-      <section className="ocupado">
+      <section className="vaga">
         <div>
-          <h2>Dois clientes não cabem no mesmo horário</h2>
+          <h2>Alguém desmarcou? Veja quem pode adiantar</h2>
           <p>
-            Antes de marcar, o bot compara o começo e a duração com o que já
-            está na agenda. Se um pedaço cair em cima de outro atendimento,
-            ele pede outra hora.
+            A agenda procura quem está marcado para depois e cabe na vaga que
+            abriu. A mensagem já vem pronta, e você move quem responder.
           </p>
         </div>
-        <div className="choque" role="img" aria-label="João Silva das 14:30 às 15:30. Um pedido para as 15:00 não entra, porque o horário está ocupado.">
-          <div className="choque-marcado">
-            <b>14:30</b>
-            <strong>João Silva</strong>
+        <div className="troca">
+          <div className="troca-vaga">
+            <b>14:00</b>
+            <strong>Vaga na quinta</strong>
           </div>
-          <div className="choque-pedido">
-            <b>15:00</b>
-            <strong>Renato Queiroz</strong>
+          <div className="troca-quem">
+            <b>14:00</b>
+            <strong>Caio Menezes, na sexta</strong>
           </div>
-          <p className="choque-aviso">
-            Este horário já está ocupado. Por favor, escolha outro horário ou
-            data.
+          <p className="troca-mensagem">
+            Oi, Caio! Abriu um horário na quinta, 14/01, às 14:00. Quer adiantar
+            o seu de sexta, 15/01, às 14:00?
           </p>
         </div>
       </section>
 
-      <section className="menu">
-        <h2>Um número por mensagem</h2>
+      <section className="melhores">
+        <h2>Ao marcar, três horários com o motivo de cada um</h2>
         <ul>
-          {MENU.map(([n, nome, texto]) => (
-            <li key={n}>
-              <span className="menu-numero">{n}</span>
-              <div className="menu-resposta">
-                <h3>{nome}</h3>
-                <p>{texto}</p>
+          {OPCOES.map(([hora, dia, motivo]) => (
+            <li key={dia}>
+              <span className="melhores-hora">{hora}</span>
+              <div className="melhores-motivo">
+                <h3>{dia}</h3>
+                <p>{motivo}</p>
               </div>
             </li>
           ))}
@@ -124,29 +122,49 @@ export default function Home() {
       </section>
 
       <section className="semana">
-        <h2>No painel, quanto mais longo o atendimento, maior o balão</h2>
-        <p>Veja por dia, semana ou mês. O balão mais forte é o de hoje.</p>
+        <h2>A quinta fechou, e a semana continua inteira</h2>
+        <p>
+          Quanto mais longo o atendimento, maior o balão. Veja por dia, semana
+          ou mês.
+        </p>
         <SemanaDeExemplo />
       </section>
 
+      <section className="fixos">
+        <div>
+          <h2>Quem vem toda semana, você marca uma vez</h2>
+          <p>
+            Repita a cada 1, 2, 3 ou 4 semanas. Feriado e horário ocupado
+            aparecem antes de marcar, e mudar uma data não mexe nas outras.
+          </p>
+        </div>
+        <div>
+          <p className="fixos-regra">Paula Andrade, toda sexta, 14:00</p>
+          <ol className="fixos-datas">
+            {DATAS.map(([dia, hora, nota]) => (
+              <li key={dia} data-nota={!!nota}>
+                <span>{dia}</span>
+                <b>{hora}</b>
+                {nota && <small>{nota}</small>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       <section className="comecar">
-        <h2>Cadastre o número que você já usa</h2>
+        <h2>Comece pelos serviços que você oferece</h2>
         <p>
-          O bot reconhece a sua conta pelo número do WhatsApp. Depois do
-          cadastro, mande um oi para ele e responda 1.
+          A duração de cada um é o que diz onde o cliente cabe. Depois é só
+          marcar o primeiro horário. Nada é enviado sem você.
         </p>
         <div className="acoes">
           <Link href="/auth/register" className="botao">
             Criar conta
           </Link>
-          <a
-            href={BOT}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ligacao"
-          >
-            Conversar com o bot
-          </a>
+          <Link href="/auth/login" className="ligacao">
+            Já tenho conta
+          </Link>
         </div>
         <footer>
           <Logo />

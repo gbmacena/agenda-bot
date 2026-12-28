@@ -1,12 +1,13 @@
 import {
   IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsString,
   MinLength,
   MaxLength,
-  Matches,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { Telefone } from '../../common/validacao';
 
 export class RegisterDto {
   @ApiProperty({ example: 'John Doe', description: 'User name' })
@@ -21,25 +22,14 @@ export class RegisterDto {
   email!: string;
 
   @ApiProperty({
-    example: '558388568926',
-    description:
-      'WhatsApp number (only digits, no formatting) - 11 or 12 digits for Brazil',
+    example: '5583988120417',
+    description: 'Só dígitos, com 55 e DDD. Aparece no link do cliente',
+    required: false,
+    nullable: true,
   })
-  @IsString({ message: 'Número do WhatsApp deve ser uma string' })
-  @IsNotEmpty({ message: 'Número do WhatsApp é obrigatório' })
-  @Matches(/^\d+$/, {
-    message: 'Número do WhatsApp deve conter apenas dígitos',
-  })
-  @MinLength(12, {
-    message: 'Número do WhatsApp deve ter 12 ou 13 dígitos',
-  })
-  @MaxLength(13, {
-    message: 'Número do WhatsApp deve ter 12 ou 13 dígitos',
-  })
-  @Matches(/^55/, {
-    message: 'Número do WhatsApp deve começar com 55 (Brasil)',
-  })
-  whatsappNumber!: string;
+  @IsOptional()
+  @Telefone()
+  whatsappNumber?: string | null;
 
   @ApiProperty({ example: 'password123', description: 'User password' })
   @IsString({ message: 'Senha deve ser uma string' })

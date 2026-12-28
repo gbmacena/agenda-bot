@@ -1,6 +1,7 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { Recusa } from '../common/documentacao';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -69,6 +70,7 @@ export class AuthController {
       },
     },
   })
+  @Recusa(409, 'E-mail ou WhatsApp já usado em outra conta')
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }

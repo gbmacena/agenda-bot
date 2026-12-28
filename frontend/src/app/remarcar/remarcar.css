@@ -1,0 +1,148 @@
+/* O link do cliente. Feito para o celular; no computador, a mesma coluna */
+.convite {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: var(--conversa);
+  color: var(--sobre-conversa);
+}
+
+.convite > header {
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+}
+
+.convite > main {
+  --foco: var(--tinta);
+  display: grid;
+  width: 100%;
+  max-width: 34rem;
+  flex: 1;
+  align-content: start;
+  gap: 1.1rem;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 3rem;
+  border-radius: 32px 32px 0 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font-size: 1.125rem;
+}
+
+.convite h1 {
+  font-size: 1.75rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: pretty;
+}
+
+.convite h1:focus {
+  outline: none;
+}
+
+.convite .aviso h1 {
+  padding-bottom: 0.4rem;
+}
+
+/* O horário é o balão que a pessoa envia */
+.convite-vaga {
+  position: relative;
+  padding: 1.1rem 1.35rem 1.2rem;
+  border-radius: 28px 28px 4px 28px;
+  background: var(--enviado);
+  color: var(--sobre-enviado);
+}
+
+.convite-vaga p:first-child {
+  font-weight: 800;
+}
+
+.convite-vaga p::first-letter {
+  text-transform: uppercase;
+}
+
+.convite-vaga strong {
+  display: block;
+  font-size: 3.75rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.convite .botao {
+  width: 100%;
+  background: var(--marcado);
+}
+
+.convite .botao:hover {
+  background: var(--enviado-forte);
+}
+
+.convite-falha {
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--erro);
+  border-radius: 20px 20px 20px 4px;
+  font-weight: 700;
+}
+
+.convite-outras {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  padding-top: 0.5rem;
+  border: 0;
+}
+
+.convite-outras legend {
+  padding-bottom: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.convite-outras label {
+  min-height: 64px;
+  padding: 0.5rem 0.85rem;
+  border: 2px solid var(--campo);
+  border-radius: 18px 18px 4px 18px;
+  font-size: 1rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.convite-outras label:hover {
+  background: var(--recebido-claro);
+}
+
+.convite-outras label:has(:checked) {
+  border-color: var(--enviado);
+  background: var(--enviado);
+  color: var(--sobre-enviado);
+}
+
+.convite-outras label:has(:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+.convite-outras :is(span, b) {
+  display: block;
+}
+
+.convite-outras b {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.convite > main > .ligacao {
+  justify-self: start;
+}
+
+.convite-fim {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+}

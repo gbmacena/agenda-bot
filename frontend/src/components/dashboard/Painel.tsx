@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
 import { Digitando } from "@/components/digitando";
-import { Logo } from "@/components/logo";
-import { useAgora, useCalendar, useSchedules } from "@/hooks";
-import { useAuth } from "@/lib/auth";
+import { useAgora, useBloqueios, useCalendar, useDados, useHorarios } from "@/hooks";
+import { BloqueioAberto } from "@/components/painel/BloqueioAberto";
+import { Pendentes } from "@/components/painel/Pendentes";
+import { Marcar } from "@/components/painel/Marcar";
+import { type DiaEHora } from "@/components/painel/Quando";
+import { chaveDoDia, comoData, hora, limites } from "@/lib/agenda";
+import { apiClient } from "@/lib/api";
+import { Bloqueio } from "@/types";
 import {
   StatisticsCards,
   UpcomingSchedules,
@@ -16,8 +19,6 @@ import {
 } from "@/components/dashboard";
 
 export function Painel() {
-  const { user, logout } = useAuth();
-  const router = useRouter();
   const agora = useAgora();
   const {
     viewMode,
@@ -29,25 +30,39 @@ export function Painel() {
     navigateDate,
     goToToday,
   } = useCalendar(agora);
-  const {
-    marcados,
-    situacao,
-    erro,
-    loadSchedules,
-    retry,
-    getSchedulesForDate,
-  } = useSchedules();
   const weekDays = getWeekDays();
+  const monthDays = getMonthDays();
+  const [de, ate] =
+    viewMode === "month"
+      ? [monthDays[0].date, monthDays[monthDays.length - 1].date]
+      : [weekDays[0], weekDays[6]];
+  const { proximos, situacao, erro, buscar, tentarDeNovo, doDia, trocando } = useHorarios(
+    chaveDoDia(de),
+    chaveDoDia(ate),
+    chaveDoDia(agora),
+  );
 
-  useEffect(() => {
-    loadSchedules();
-  }, [loadSchedules]);
-
-  const handleLogout = () => {
-    logout();
-    toast.success("Você saiu da sua conta.");
-    router.push("/");
+  const { dados: expediente } = useDados(apiClient.getExpediente);
+  const [marcando, setMarcando] = useState<DiaEHora | true | null>(null);
+  const [abertoDe, setAbertoDe] = useState<Bloqueio | null>(null);
+  const { dados: bloqueios, recarregar: buscarBloqueios } = useBloqueios(
+    chaveDoDia(de),
+    chaveDoDia(ate),
+  );
+  const { dados: planos, recarregar: buscarPlanos } = useDados(
+    apiClient.getPlanosAbertos,
+  );
+  const { dados: fixos, recarregar: buscarFixos } = useDados(
+    apiClient.completarSeries,
+  );
+  const atualizar = () => {
+    buscar(true);
+    buscarBloqueios();
+    buscarPlanos();
+    buscarFixos();
   };
+  const abrirEm = (dia: Date, minuto: number) =>
+    setMarcando({ dia: chaveDoDia(dia), hora: hora(minuto) });
 
   // O Voltar do navegador desfaz a abertura do dia
   useEffect(() => {
@@ -72,18 +87,7 @@ export function Painel() {
   };
 
   return (
-    <div className="painel">
-      <header className="painel-topo">
-        <Link href="/" aria-label="AgendaBot, página inicial">
-          <Logo />
-        </Link>
-        <span className="painel-dono">{user?.name}</span>
-        <button type="button" className="painel-sair" onClick={handleLogout}>
-          Sair
-        </button>
-      </header>
-
-      <main className="painel-corpo">
+    <>
         <DateNavigator
           viewMode={viewMode}
           currentDate={currentDate}
@@ -91,7 +95,21 @@ export function Painel() {
           onNavigate={navigateDate}
           onGoToToday={goToToday}
           onViewModeChange={setViewMode}
-        />
+        >
+          <Link
+            href={`/dashboard/nao-vou-atender?dia=${chaveDoDia(currentDate)}`}
+            className="botao botao-claro"
+          >
+            Não vou atender
+          </Link>
+          <button
+            type="button"
+            className="botao"
+            onClick={() => setMarcando(true)}
+          >
+            Marcar
+          </button>
+        </DateNavigator>
         <div className="folha" data-situacao={situacao}>
           {situacao === "carregando" && (
             <div className="espera" role="status">
@@ -107,7 +125,7 @@ export function Painel() {
                 <p>
                   {erro} Isso não quer dizer que ela esteja vazia.
                 </p>
-                <button type="button" className="botao" onClick={retry}>
+                <button type="button" className="botao" onClick={tentarDeNovo}>
                   Tentar de novo
                 </button>
               </div>
@@ -115,24 +133,53 @@ export function Painel() {
           )}
           {situacao === "pronto" && (
             <>
+              <Pendentes planos={planos ?? []} fixos={fixos ?? []} />
               <CalendarView
                 viewMode={viewMode}
                 currentDate={currentDate}
                 weekDays={weekDays}
-                monthDays={getMonthDays()}
+                monthDays={monthDays}
                 today={agora}
                 onPickDate={setCurrentDate}
                 onOpenDay={abrirDia}
-                getSchedulesForDate={getSchedulesForDate}
+                expediente={
+                  expediente ? limites(expediente.atual.dias) : undefined
+                }
+                onMarcar={abrirEm}
+                onMudou={atualizar}
+                bloqueios={bloqueios ?? undefined}
+                onAbrirBloqueio={setAbertoDe}
+                esperando={trocando}
+                getSchedulesForDate={doDia}
               />
               <aside className="painel-lado">
-                <StatisticsCards schedules={marcados} agora={agora} />
-                <UpcomingSchedules schedules={marcados} agora={agora} />
+                <StatisticsCards schedules={proximos} agora={agora} />
+                <UpcomingSchedules schedules={proximos} agora={agora} />
               </aside>
             </>
           )}
         </div>
-      </main>
-    </div>
+      {marcando && (
+        <Marcar
+          quando={marcando === true ? undefined : marcando}
+          onClose={() => setMarcando(null)}
+          onMarcado={(h) => {
+            setMarcando(null);
+            setCurrentDate(comoData(h.dia));
+            atualizar();
+          }}
+        />
+      )}
+      {abertoDe && (
+        <BloqueioAberto
+          bloqueio={abertoDe}
+          onClose={() => setAbertoDe(null)}
+          onDesfeito={() => {
+            setAbertoDe(null);
+            atualizar();
+          }}
+        />
+      )}
+    </>
   );
 }

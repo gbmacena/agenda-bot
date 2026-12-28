@@ -31,12 +31,10 @@ const registerSchema = z
       .email("Escreva o e-mail completo, como nome@exemplo.com."),
     whatsappNumber: z
       .string()
-      .min(1, "Escreva o número do seu WhatsApp.")
-      .regex(/^\d+$/, "Use só números.")
-      .refine((v) => v.startsWith("55"), {
+      .refine((v) => !v || v.startsWith("55"), {
         message: "Comece com 55, o código do Brasil.",
       })
-      .refine((v) => v.length === 12 || v.length === 13, {
+      .refine((v) => !v || v.length === 12 || v.length === 13, {
         message: "Confira o número: são 55, o DDD e mais 8 ou 9 dígitos.",
       }),
     password: z
@@ -62,12 +60,9 @@ const CAMPO_DO_AVISO: Record<string, [keyof RegisterForm, string]> = {
 };
 
 const CONVERSA: Fala[] = [
-  { de: "voce", fala: "Oi", resumo: true },
-  {
-    de: "bot",
-    fala: "Escolha uma opção: 1 Agendar horário, 2 Ver meus agendamentos, 3 Cancelar agendamento",
-  },
-  { de: "voce", fala: "1" },
+  { de: "cliente", fala: "Oi! Tem horário nesta semana?", resumo: true },
+  { de: "voce", fala: "Tenho quarta, 13/01, às 14:00. Serve?" },
+  { de: "cliente", fala: "Serve!" },
 ];
 
 export function CriarConta() {
@@ -98,7 +93,7 @@ export function CriarConta() {
         name: data.name,
         email: data.email,
         password: data.password,
-        whatsappNumber: data.whatsappNumber,
+        whatsappNumber: data.whatsappNumber || null,
       });
       router.push("/auth/login?conta=criada");
     } catch (error) {
@@ -124,10 +119,10 @@ export function CriarConta() {
     <Moldura
       conversa={CONVERSA}
       titulo="Criar conta"
-      apoio="Depois, é só mandar um oi para o bot."
+      apoio="Depois, é só cadastrar seus serviços."
       recado={
         <p>
-          O bot vai reconhecer você por este número:
+          No link, o cliente fala com você por este número:
           <strong data-vazio={!numero}>
             {formatPhoneNumber(numero) || "+55 (DDD) número"}
           </strong>
@@ -180,7 +175,7 @@ export function CriarConta() {
             name="whatsappNumber"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Número do WhatsApp</FormLabel>
+                <FormLabel>Seu WhatsApp, se quiser</FormLabel>
                 <FormControl>
                   <PhoneInput
                     autoComplete="tel"
@@ -189,7 +184,8 @@ export function CriarConta() {
                   />
                 </FormControl>
                 <FormDescription>
-                  Com 55 e DDD. É dele que você vai falar com o bot.
+                  Com 55 e DDD. Aparece no link, para o cliente falar com
+                  você.
                 </FormDescription>
                 <FormMessage />
               </FormItem>

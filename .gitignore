@@ -35,10 +35,6 @@ logs/
 *.db
 *.sqlite
 
-# WhatsApp Bot
-.wwebjs_auth/
-.wwebjs_cache/
-
 # Temporary files
 tmp/
 temp/

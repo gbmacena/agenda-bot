@@ -57,6 +57,7 @@ describe('AuthService', () => {
           name: dto.name,
           email: dto.email,
           password: hashedPassword,
+          expedientes: { create: expect.any(Array) },
         },
       });
       expect(result).toEqual({

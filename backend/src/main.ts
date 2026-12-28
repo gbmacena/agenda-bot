@@ -1,31 +1,21 @@
+import './carregar-env';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, BadRequestException } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { lerAmbiente } from './ambiente';
 import { AppModule } from './app.module';
-import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
-import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { configurarApp } from './configurar-app';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      exceptionFactory: (errors) => {
-        const formattedErrors = errors.map((error) => ({
-          field: error.property,
-          errors: Object.values(error.constraints || {}),
-        }));
-        return new BadRequestException(formattedErrors);
-      },
-    }),
-  );
-  app.useGlobalFilters(new AllExceptionsFilter());
-  app.useGlobalInterceptors(new ResponseInterceptor());
+  const ambiente = lerAmbiente(process.env);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  configurarApp(app, ambiente);
 
   const config = new DocumentBuilder()
-    .setTitle('Calendar API')
-    .setDescription('API for calendar scheduling system')
+    .setTitle('Cabe Aí')
+    .setDescription(
+      'Agenda que resolve o horário: cadastros, horários e sugestões.',
+    )
     .setVersion('1.0')
     .addBearerAuth(
       {
@@ -33,27 +23,14 @@ async function bootstrap() {
         scheme: 'bearer',
         bearerFormat: 'JWT',
         name: 'JWT',
-        description: 'Enter JWT token',
+        description: 'Token devolvido por POST /auth/login',
         in: 'header',
       },
       'JWT-auth',
     )
     .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  SwaggerModule.setup('api', app, SwaggerModule.createDocument(app, config));
 
-  app.enableCors({
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:3001',
-      'http://127.0.0.1:3000',
-      'http://127.0.0.1:3001',
-    ],
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
-  });
-
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(ambiente.porta);
 }
 void bootstrap();

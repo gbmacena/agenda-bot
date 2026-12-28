@@ -61,30 +61,30 @@
   padding: 0 5.5rem 153px 0;
 }
 
-.conversa div {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.conversa dt,
-.conversa dd {
+.conversa li {
   width: fit-content;
   padding: 0.65rem 1rem;
-  line-height: 1.3;
-}
-
-.conversa dt {
   border-radius: 20px 20px 20px 4px;
   background: var(--papel);
+  line-height: 1.35;
 }
 
-.conversa dd {
+.conversa [data-de="voce"] {
   justify-self: end;
+  padding: 0.9rem 1.15rem;
   border-radius: 20px 20px 4px 20px;
   background: var(--enviado);
   color: var(--sobre-enviado);
-  font-size: 1.1875rem;
-  font-weight: 800;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.conversa span {
+  display: block;
+  padding-top: 0.35rem;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .tarde {
@@ -175,8 +175,8 @@
   }
 }
 
-/* Horário ocupado */
-.ocupado {
+/* A vaga que abriu e quem vem para ela */
+.vaga {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
@@ -186,17 +186,17 @@
   color: var(--sobre-contraste);
 }
 
-.ocupado p {
+.vaga p {
   max-width: 32rem;
   padding-top: 1.5rem;
 }
 
-.choque {
+.troca {
   position: relative;
   height: 25rem;
 }
 
-.choque > div {
+.troca > div {
   position: absolute;
   display: flex;
   width: 62%;
@@ -207,31 +207,30 @@
   font-size: 1.25rem;
 }
 
-.choque b {
+.troca b {
   font-size: 3.25rem;
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.05em;
 }
 
-.choque-marcado {
+.troca-vaga {
   top: 0;
   left: 0;
-  background: var(--enviado);
-  color: var(--sobre-enviado);
+  border: 4px dashed var(--recusado);
+  color: var(--recusado);
 }
 
-.choque-pedido {
+.troca-quem {
   z-index: 1;
   top: 6.5625rem;
   right: 0;
-  border: 4px dashed var(--recusado);
-  background: var(--contraste);
-  color: var(--recusado);
+  background: var(--enviado);
+  color: var(--sobre-enviado);
   text-align: right;
 }
 
-.choque .choque-aviso {
+.troca .troca-mensagem {
   z-index: 2;
   position: absolute;
   bottom: 0;
@@ -243,58 +242,59 @@
   color: var(--tinta);
 }
 
-/* Menu do bot */
-.menu {
+/* Três horários ao marcar */
+.melhores {
   padding: 6.5rem var(--margem);
   background: var(--papel);
 }
 
-.menu ul {
+.melhores ul {
   display: grid;
   gap: 1.25rem;
   padding-top: 3rem;
 }
 
-.menu li {
+.melhores li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 1.5rem;
 }
 
-.menu-resposta {
+.melhores-motivo {
   max-width: 44rem;
   padding: 1.4rem 1.75rem;
   border-radius: 30px 30px 30px 4px;
   background: var(--recebido-claro);
 }
 
-.menu li:nth-child(2) .menu-resposta {
+.melhores li:nth-child(2) .melhores-motivo {
   margin-left: 8%;
 }
 
-.menu li:nth-child(3) .menu-resposta {
+.melhores li:nth-child(3) .melhores-motivo {
   margin-left: 16%;
 }
 
-.menu h3 {
+.melhores h3 {
   font-size: 1.6rem;
   font-weight: 900;
   letter-spacing: -0.03em;
 }
 
-.menu-numero {
+.melhores-hora {
   display: grid;
   order: 2;
-  width: 130px;
-  height: 120px;
+  width: 190px;
+  height: 110px;
   place-items: center;
   border-radius: 40px 40px 4px 40px;
   background: var(--enviado);
   color: var(--sobre-enviado);
-  font-size: 5rem;
+  font-size: 3.5rem;
   font-weight: 900;
   line-height: 1;
+  letter-spacing: -0.05em;
 }
 
 /* Semana */
@@ -308,6 +308,62 @@
 
 .semana p {
   padding: 1.25rem 0 2.5rem;
+}
+
+/* Cliente fixo */
+.fixos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 4rem;
+  padding: 6.5rem var(--margem);
+  background: var(--contraste);
+  color: var(--sobre-contraste);
+}
+
+.fixos h2 + p {
+  max-width: 32rem;
+  padding-top: 1.5rem;
+}
+
+.fixos .fixos-regra {
+  padding-bottom: 1.25rem;
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.fixos-datas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.fixos-datas li {
+  display: flex;
+  min-height: 8.5rem;
+  flex-direction: column;
+  padding: 0.9rem 1.1rem;
+  border-radius: 26px 26px 26px 0;
+  background: var(--enviado);
+  color: var(--sobre-enviado);
+  font-weight: 700;
+}
+
+.fixos-datas b {
+  font-size: 1.75rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.fixos-datas small {
+  margin-top: auto;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.fixos-datas [data-nota="true"] {
+  background: var(--recebido);
+  color: var(--tinta);
 }
 
 /* Começar */
@@ -413,12 +469,12 @@
     font-size: 1.0625rem;
   }
 
-  /* No celular, só o fim da conversa: assim o balão marcado cabe na primeira tela */
+  /* No celular, só a mensagem: assim o balão marcado cabe na primeira tela */
   .conversa {
     padding: 0 var(--margem) 1.25rem;
   }
 
-  .conversa div:nth-child(-n + 3),
+  .conversa [data-de="cliente"],
   .tarde li:nth-child(-n + 2),
   .tarde-balao.outro:nth-of-type(1) {
     display: none;
@@ -463,27 +519,29 @@
     font-size: 1.25rem;
   }
 
-  .ocupado {
+  .vaga,
+  .fixos {
     grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
   }
 
-  .ocupado,
-  .menu,
+  .vaga,
+  .melhores,
   .semana,
+  .fixos,
   .comecar {
     padding-block: 4rem;
   }
 
-  .choque {
+  .troca {
     height: 27.5rem;
   }
 
-  .choque > div {
+  .troca > div {
     width: 78%;
   }
 
-  .choque b {
+  .troca b {
     font-size: min(3.25rem, 16vw);
   }
 
@@ -491,19 +549,23 @@
     font-size: min(2.25rem, 13vw);
   }
 
-  .menu li {
+  .melhores li {
     gap: 0.6rem;
   }
 
-  .menu li:nth-child(n) .menu-resposta {
+  .melhores li:nth-child(n) .melhores-motivo {
     margin-left: 0;
     padding: 1rem 1.2rem;
   }
 
-  .menu-numero {
-    width: 64px;
+  .melhores-hora {
+    width: 84px;
     height: 64px;
     border-radius: 24px 24px 4px 24px;
-    font-size: 2.25rem;
+    font-size: 1.6rem;
+  }
+
+  .fixos-datas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -15,7 +15,7 @@ export function Logo() {
           strokeLinecap="round"
         />
       </svg>
-      <span>AgendaBot</span>
+      <span>Cabe Aí</span>
     </span>
   );
 }
