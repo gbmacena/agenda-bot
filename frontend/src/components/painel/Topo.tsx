@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarDays, SlidersHorizontal, UsersRound } from "lucide-react";
+import {
+  CalendarDays,
+  ChartNoAxesColumn,
+  SlidersHorizontal,
+  UsersRound,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/logo";
 import { useAuth } from "@/lib/auth";
@@ -10,6 +15,7 @@ import { useAuth } from "@/lib/auth";
 const TELAS = [
   { rota: "/dashboard", nome: "Agenda", Icone: CalendarDays },
   { rota: "/dashboard/clientes", nome: "Clientes", Icone: UsersRound },
+  { rota: "/dashboard/numeros", nome: "Números", Icone: ChartNoAxesColumn },
   { rota: "/dashboard/ajustes", nome: "Ajustes", Icone: SlidersHorizontal },
 ];
 

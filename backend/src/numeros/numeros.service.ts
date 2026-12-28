@@ -34,6 +34,7 @@ export class NumerosService {
     const conta = await this.ler(userId, mes.de, agora);
     return {
       mes: texto,
+      desde: conta.inicioDeUso.slice(0, 7),
       ocupacao: ocupacao(conta, mes),
       vazios: maisVazios(conta),
       perdas: perdas(conta, mes),
@@ -58,7 +59,11 @@ export class NumerosService {
         // Com os futuros: quem já vai voltar não sumiu
         horarios: {
           where: { status: 'AGENDADO' },
-          select: { inicio: true, servico: { select: { duracaoMin: true } } },
+          select: {
+            inicio: true,
+            servicoId: true,
+            servico: { select: { duracaoMin: true } },
+          },
           orderBy: { inicio: 'desc' },
         },
       },
@@ -88,6 +93,7 @@ export class NumerosService {
           id: c.id,
           nome: c.nome,
           telefone: c.telefone,
+          servicoId: c.horarios[0].servicoId,
           ultimaVisita: c.ultima,
           aCada: c.aCada,
           semVir: c.semVir,

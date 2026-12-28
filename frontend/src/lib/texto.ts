@@ -1,5 +1,6 @@
 import { chaveDoDia, comoData } from "@/lib/agenda";
 import { agoraEmSaoPaulo, hojeEmSaoPaulo } from "@/lib/agora";
+import type { Turno } from "@/types";
 
 /** "18 de dezembro", com o ano só quando está a mais de seis meses. */
 export function diaEscrito(dia: string) {
@@ -37,6 +38,26 @@ export function repeticao(s: {
   if (s.intervaloSemanas > 1)
     return `${dia[0].toUpperCase()}${dia.slice(1)}, ${s.hora}, ${cada(s.intervaloSemanas)}`;
   return `${s.diaSemana % 6 ? "Toda" : "Todo"} ${dia}, ${s.hora}`;
+}
+
+/** "Terça à tarde", "Sábado de manhã" */
+export function diaETurno(diaSemana: number, turno: Turno) {
+  const dia = DIAS[diaSemana];
+  const quando = { MANHA: "de manhã", TARDE: "à tarde", NOITE: "à noite" };
+  return `${dia[0].toUpperCase()}${dia.slice(1)} ${quando[turno]}`;
+}
+
+/** "2027-01" vira "janeiro de 2027". */
+export const mesEscrito = (mes: string) =>
+  comoData(`${mes}-01`).toLocaleDateString("pt-BR", {
+    month: "long",
+    year: "numeric",
+  });
+
+/** Vai para outro mês, atravessando o ano. */
+export function somarMes(mes: string, n: number) {
+  const [ano, m] = mes.split("-").map(Number);
+  return chaveDoDia(new Date(ano, m - 1 + n, 1)).slice(0, 7);
 }
 
 /** "2 feriados", "1 ocupada": o número com a palavra certa. */

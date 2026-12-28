@@ -158,3 +158,17 @@ test("cliente fixo: repetir, mudar todas as próximas e parar", async ({
   await expect(page.getByText("Toda quarta")).toBeHidden();
   expect(await datas()).toHaveLength(0);
 });
+
+test("números: conta nova diz o que falta em vez de mostrar zeros", async ({
+  page,
+  request,
+}) => {
+  const conta = await criarConta(request);
+  await conta.entrar(page);
+  await page.getByRole("link", { name: "Números" }).click();
+  await expect(page.getByText("com 4 semanas completas")).toBeVisible();
+  await expect(page.getByText("Ninguém passou muito")).toBeVisible();
+  // Antes do cadastro e depois de hoje não há o que ver
+  for (const nome of ["Mês anterior", "Próximo mês"])
+    await expect(page.getByLabel(nome, { exact: true })).toBeHidden();
+});

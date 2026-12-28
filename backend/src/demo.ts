@@ -3,6 +3,7 @@ import * as bcrypt from 'bcrypt';
 import {
   agoraNoBrasil,
   diaDaSemana,
+  diasEntre,
   emMinutos,
   instante,
   meiaNoiteUTC,
@@ -83,6 +84,16 @@ const OUTROS_CLIENTES = [
   'Luís Peixoto',
 ];
 
+/** Vinha a cada 14 dias, no espaço livre de cada tipo de dia, e parou. */
+const SUMIU = {
+  nome: 'Vera Lacerda',
+  dias: [1, 15, 29, 43],
+  horas: ['13:45', '15:30', '14:30'],
+};
+/** Toda terça, 14:00. Quem estaria no lugar dá a vez. */
+const FIXO = { nome: 'Rita Campos', diaSemana: 2, hora: '14:00' };
+const FIM_DO_FIXO = '14:45';
+
 /** A próxima quinta com sexta normal depois, para a demonstração caber sempre. */
 function proximaQuinta(hoje: Dia) {
   let dia = somarDias(hoje, 2);
@@ -90,6 +101,20 @@ function proximaQuinta(hoje: Dia) {
     dia = somarDias(dia, 1);
   }
   return dia;
+}
+
+/** De vez em quando alguém falta ou desmarca, para haver o que contar. */
+function desfecho(
+  vez: number,
+  dia: Dia,
+): Partial<Prisma.HorarioCreateManyInput> {
+  if (vez % 23 === 11) return { status: 'FALTOU' };
+  if (vez % 29 !== 17) return {};
+  return {
+    status: 'CANCELADO',
+    canceladoPor: 'CLIENTE',
+    canceladoEm: instante(somarDias(dia, -1), 600),
+  };
 }
 
 async function criar(prisma: PrismaClient) {
@@ -128,7 +153,12 @@ async function criar(prisma: PrismaClient) {
     servicos.set(chave, id);
   }
   const clientes = new Map<string, string>();
-  const nomes = [...QUINTA.map(([, , nome]) => nome), ...OUTROS_CLIENTES];
+  const nomes = [
+    ...QUINTA.map(([, , nome]) => nome),
+    ...OUTROS_CLIENTES,
+    SUMIU.nome,
+    FIXO.nome,
+  ];
   for (const [i, nome] of nomes.entries()) {
     const { id } = await prisma.cliente.create({
       data: {
@@ -142,10 +172,15 @@ async function criar(prisma: PrismaClient) {
   }
 
   const horarios: Prisma.HorarioCreateManyInput[] = [];
-  const marcar = (dia: Dia, [hora, servico, cliente]: Marcado) => {
+  const marcar = (
+    dia: Dia,
+    [hora, servico, cliente]: Marcado,
+    mais: Partial<Prisma.HorarioCreateManyInput> = {},
+  ) => {
     const inicio = instante(dia, emMinutos(hora));
     const { duracaoMin, precoCentavos } = SERVICOS[servico];
     horarios.push({
+      ...mais,
       userId,
       clienteId: clientes.get(cliente)!,
       servicoId: servicos.get(servico)!,
@@ -155,8 +190,25 @@ async function criar(prisma: PrismaClient) {
     });
   };
 
+  const ultimo = somarDias(quinta, 35);
+  const primeiraTerca = somarDias(comeco, 5);
+  const { id: serieId } = await prisma.serie.create({
+    data: {
+      userId,
+      clienteId: clientes.get(FIXO.nome)!,
+      servicoId: servicos.get('retorno')!,
+      primeiroDia: meiaNoiteUTC(primeiraTerca),
+      inicioMin: emMinutos(FIXO.hora),
+      duracaoMin: SERVICOS.retorno.duracaoMin,
+      precoCentavos: SERVICOS.retorno.precoCentavos,
+      intervaloSemanas: 1,
+      // O painel completa o resto ao abrir
+      geradaAte: meiaNoiteUTC(ultimo),
+    },
+  });
+
   let vez = 0;
-  for (let i = 0; i <= 12 * 7 + 35; i++) {
+  for (let i = 0; i <= diasEntre(comeco, ultimo); i++) {
     const dia = somarDias(comeco, i);
     const semana = diaDaSemana(dia);
     if (semana === 0 || semana === 6 || feriado(dia)) continue;
@@ -165,12 +217,32 @@ async function criar(prisma: PrismaClient) {
       QUINTA.forEach((marcado) => marcar(dia, marcado));
       continue;
     }
-    for (const [hora, servico] of OUTROS_DIAS[i % OUTROS_DIAS.length]) {
-      marcar(dia, [
-        hora,
-        servico,
-        OUTROS_CLIENTES[vez++ % OUTROS_CLIENTES.length],
-      ]);
+    if (semana === FIXO.diaSemana) {
+      marcar(dia, [FIXO.hora, 'retorno', FIXO.nome], {
+        serieId,
+        serieDia: meiaNoiteUTC(dia),
+      });
+    }
+    const tipo = i % OUTROS_DIAS.length;
+    if (SUMIU.dias.includes(i)) {
+      marcar(dia, [SUMIU.horas[tipo], 'retorno', SUMIU.nome]);
+    }
+    for (const [hora, servico] of OUTROS_DIAS[tipo]) {
+      const fim = emMinutos(hora) + SERVICOS[servico].duracaoMin;
+      if (
+        semana === FIXO.diaSemana &&
+        hora < FIM_DO_FIXO &&
+        fim > emMinutos(FIXO.hora)
+      ) {
+        continue;
+      }
+      const cliente = OUTROS_CLIENTES[vez % OUTROS_CLIENTES.length];
+      marcar(
+        dia,
+        [hora, servico, cliente],
+        dia < hoje ? desfecho(vez, dia) : {},
+      );
+      vez++;
     }
   }
   await prisma.horario.createMany({ data: horarios });

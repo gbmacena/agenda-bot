@@ -23,6 +23,8 @@ interface MarcarProps {
   /** Vindo de um toque na grade. */
   quando?: DiaEHora;
   cliente?: { id: string; nome: string };
+  /** O serviço que já vem escolhido, se ainda existir. */
+  servico?: string;
   onClose: () => void;
   onMarcado: (marcado: { dia: string }) => void;
 }
@@ -35,10 +37,16 @@ const buscarCadastros = async () => {
   return { clientes, servicos: servicos.filter((s) => !s.arquivado) };
 };
 
-export function Marcar({ quando, cliente, onClose, onMarcado }: MarcarProps) {
+export function Marcar({
+  quando,
+  cliente,
+  servico,
+  onClose,
+  onMarcado,
+}: MarcarProps) {
   const { dados, erro, recarregar } = useDados(buscarCadastros);
   const [quem, setQuem] = useState(cliente ?? null);
-  const [escolhido, setEscolhido] = useState("");
+  const [escolhido, setEscolhido] = useState(servico ?? "");
   const [aPartirDe, setAPartirDe] = useState(hojeEmSaoPaulo);
   const [aMao, setAMao] = useState(!!quando);
   const [digitado, setDigitado] = useState(quando ?? { dia: "", hora: "" });
@@ -52,7 +60,9 @@ export function Marcar({ quando, cliente, onClose, onMarcado }: MarcarProps) {
 
   const servicos = dados?.servicos ?? [];
   // Só um serviço: já vem escolhido
-  const servicoId = escolhido || (servicos.length === 1 ? servicos[0].id : "");
+  const servicoId =
+    servicos.find((s) => s.id === escolhido)?.id ??
+    (servicos.length === 1 ? servicos[0].id : "");
 
   const chave =
     quem && servicoId && aPartirDe

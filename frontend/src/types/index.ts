@@ -271,3 +271,62 @@ export interface ConviteAberto {
   venceEm: string | null;
   opcoes: LugarDoConvite[];
 }
+
+export type Turno = "MANHA" | "TARDE" | "NOITE";
+
+export interface Perda {
+  quantos: number;
+  minutos: number;
+  centavos: number;
+  semPreco: number;
+}
+
+/** Quantas vezes e quanto, por cliente ou por serviço. */
+export interface Grupo {
+  id: string;
+  nome: string;
+  vezes: number;
+  centavos: number;
+  semPreco: number;
+}
+
+/** Só o que já passou, em um mês. */
+export interface Numeros {
+  mes: string;
+  /** O primeiro mês com algo a contar. */
+  desde: string;
+  atendidos: number;
+  ocupacao: {
+    porcento: number | null;
+    pontos: number | null;
+    ocupadoMin: number;
+    disponivelMin: number;
+  };
+  vazios: {
+    lista: {
+      diaSemana: number;
+      turno: Turno;
+      porcento: number;
+      livreMin: number;
+    }[];
+    aPartirDe: string | null;
+  };
+  perdas: { faltas: Perda; desmarcados: Perda };
+  melhores: Grupo[];
+  servicos: Grupo[];
+}
+
+export interface Sumidos {
+  total: number;
+  lista: {
+    id: string;
+    nome: string;
+    telefone: string | null;
+    /** O da última visita. */
+    servicoId: string;
+    ultimaVisita: string;
+    aCada: number;
+    semVir: number;
+    mensagem: string;
+  }[];
+}

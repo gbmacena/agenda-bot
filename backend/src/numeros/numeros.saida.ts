@@ -50,6 +50,8 @@ export class SumidoSaida {
   id!: string;
   nome!: string;
   telefone!: string | null;
+  /** O da última visita */
+  servicoId!: string;
   ultimaVisita!: string;
   /** De quantos em quantos dias vinha */
   aCada!: number;
@@ -61,6 +63,8 @@ export class SumidoSaida {
 export class NumerosSaida {
   /** @example "2027-01" */
   mes!: string;
+  /** O primeiro mês com algo a contar */
+  desde!: string;
   atendidos!: number;
   ocupacao!: OcupacaoSaida;
   vazios!: VaziosSaida;

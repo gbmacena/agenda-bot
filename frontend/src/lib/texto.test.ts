@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { contar, repeticao, emCentavos, noWhatsapp, reais, semAcento } from "./texto";
+import {
+  contar,
+  diaETurno,
+  emCentavos,
+  mesEscrito,
+  noWhatsapp,
+  reais,
+  repeticao,
+  semAcento,
+  somarMes,
+} from "./texto";
 
 describe("texto", () => {
   it.each([
@@ -19,6 +29,17 @@ describe("texto", () => {
   it("mostra centavos só quando há", () => {
     expect(reais(9000).replace(/\s/g, " ")).toBe("R$ 90");
     expect(reais(9050).replace(/\s/g, " ")).toBe("R$ 90,50");
+  });
+
+  it("escreve o mês e atravessa o ano", () => {
+    expect(mesEscrito("2027-01")).toBe("janeiro de 2027");
+    expect(somarMes("2027-01", -1)).toBe("2026-12");
+    expect(somarMes("2026-12", 1)).toBe("2027-01");
+  });
+
+  it("diz o dia da semana com o turno", () => {
+    expect(diaETurno(2, "TARDE")).toBe("Terça à tarde");
+    expect(diaETurno(6, "MANHA")).toBe("Sábado de manhã");
   });
 
   it("procura sem acento", () => {

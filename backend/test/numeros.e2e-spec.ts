@@ -347,6 +347,7 @@ describe('números do mês', () => {
     const antes = await eu.pedir('get', `/numeros?mes=${mes}`);
     expect(antes.status).toBe(200);
     expect(antes.dados).toMatchObject({
+      desde: mes,
       atendidos: 1,
       ocupacao: { ocupadoMin: 60 },
       servicos: [{ nome: 'Retorno', vezes: 1, centavos: 9000 }],
@@ -418,6 +419,7 @@ describe('números do mês', () => {
           id: clienteId,
           nome: 'Paula',
           telefone: null,
+          servicoId,
           ultimaVisita: antes(45),
           aCada: 20,
           semVir: 45,

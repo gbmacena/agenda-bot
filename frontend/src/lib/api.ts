@@ -16,6 +16,7 @@ import {
   Horario,
   HorarioAberto,
   LugarDoConvite,
+  Numeros,
   Opcao,
   PlanoAberto,
   Serie,
@@ -23,6 +24,7 @@ import {
   SimulacaoDaSerie,
   Servico,
   Sugestoes,
+  Sumidos,
 } from "@/types";
 
 class ApiClient {
@@ -201,6 +203,10 @@ class ApiClient {
       `/clientes/${id}/juncao`,
       { outroId },
     );
+
+  /** De um mês, como "2027-01". */
+  getNumeros = (mes: string) => this.pedir<Numeros>("get", "/numeros", { mes });
+  getSumidos = () => this.pedir<Sumidos>("get", "/numeros/sumidos");
 
   getServicos = () => this.pedir<Servico[]>("get", "/servicos");
   criarServico = (dados: DadosDoServico) =>
