@@ -1,6 +1,4 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
@@ -8,6 +6,7 @@ import { ClientesModule } from './clientes/clientes.module';
 import { ServicosModule } from './servicos/servicos.module';
 import { ExpedienteModule } from './expediente/expediente.module';
 import { HorariosModule } from './horarios/horarios.module';
+import { SaudeController } from './saude/saude.controller';
 import { UserModule } from './user/user.module';
 import { BotModule } from './bot/bot.module';
 
@@ -27,7 +26,6 @@ import { BotModule } from './bot/bot.module';
     HorariosModule,
     BotModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [SaudeController],
 })
 export class AppModule {}

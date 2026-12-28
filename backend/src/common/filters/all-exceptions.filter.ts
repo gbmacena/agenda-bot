@@ -44,9 +44,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     // O detalhe fica no log. Quem chamou recebe só a mensagem genérica.
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
-      this.logger.error(
-        exception instanceof Error ? exception.stack : exception,
-      );
+      const id = response.getHeader?.('x-request-id') ?? '(sem número)';
+      this.logger.error(`${String(id)} ${paraRegistro(exception)}`);
     }
 
     if (typeof message === 'string') {
@@ -84,4 +83,21 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     response.status(status).json(responseBody);
   }
+}
+
+/**
+ * O erro do Prisma traz na mensagem os dados da consulta, com nome e telefone.
+ * Para o registro vai só a última linha, que diz o que houve, e o caminho.
+ */
+function paraRegistro(erro: unknown) {
+  if (!(erro instanceof Error)) return String(erro);
+  if (!erro.name.startsWith('PrismaClient')) return erro.stack;
+  const oQueHouve =
+    erro.name === 'PrismaClientUnknownRequestError'
+      ? ''
+      : `: ${erro.message.trim().split('\n').pop()}`;
+  const caminho = (erro.stack ?? '')
+    .split('\n')
+    .filter((l) => /^ +at /.test(l));
+  return [erro.name + oQueHouve, ...caminho].join('\n');
 }

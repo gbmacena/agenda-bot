@@ -1,14 +1,27 @@
 import {
   BadRequestException,
   ValidationPipe,
-  type INestApplication,
   type ValidationError,
 } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { Ambiente } from './ambiente';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { registrarAcesso } from './common/registro';
 
 /** O que a API e os testes de ponta a ponta usam igual. */
-export function configurarApp(app: INestApplication) {
+export function configurarApp(
+  app: NestExpressApplication,
+  { sites, proxies }: Pick<Ambiente, 'sites' | 'proxies'>,
+) {
+  app.set('trust proxy', proxies);
+  app.use(registrarAcesso);
+  app.enableCors({
+    origin: sites,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+    exposedHeaders: ['x-request-id'],
+  });
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,

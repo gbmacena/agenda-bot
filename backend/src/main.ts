@@ -1,11 +1,14 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { lerAmbiente } from './ambiente';
 import { AppModule } from './app.module';
 import { configurarApp } from './configurar-app';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  configurarApp(app);
+  const ambiente = lerAmbiente(process.env);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  configurarApp(app, ambiente);
 
   const config = new DocumentBuilder()
     .setTitle('AgendaBot')
@@ -25,21 +28,8 @@ async function bootstrap() {
       'JWT-auth',
     )
     .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  SwaggerModule.setup('api', app, SwaggerModule.createDocument(app, config));
 
-  app.enableCors({
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:3001',
-      'http://127.0.0.1:3000',
-      'http://127.0.0.1:3001',
-    ],
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
-  });
-
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(ambiente.porta);
 }
 void bootstrap();
